@@ -1,0 +1,57 @@
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """All secrets come from the environment (backend/.env locally, Render settings in production)."""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    # Supabase
+    supabase_url: str = Field(..., description="https://<ref>.supabase.co")
+    supabase_publishable_key: str = ""  # used only for the /auth/v1/user token check fallback
+    supabase_secret_key: str = Field(..., description="Server-only. Bypasses RLS.")
+
+    # CORS: comma-separated list of allowed frontend origins
+    cors_origins: str = "http://localhost:3000"
+
+    # Groq (Whisper)
+    groq_api_key: str = ""
+    groq_whisper_model: str = "whisper-large-v3"
+
+    # Gemini
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash-lite"
+
+    # MedGemma on a Hugging Face ZeroGPU Space (Gradio)
+    medgemma_space_url: str = ""  # e.g. https://<user>-<space>.hf.space
+    medgemma_space_api_name: str = "structure"
+    hf_token: str = ""
+
+    # MedGemma on the Ollama laptop behind a Cloudflare Tunnel
+    ollama_url: str = ""  # e.g. https://tacit-ollama.example.com
+    ollama_model: str = "medgemma2"
+    ollama_auth_token: str = ""  # optional bearer token checked by the tunnel/proxy
+
+    # Guest access for judges. "Try as doctor" signs into this one shared account.
+    demo_mode: bool = True
+    demo_doctor_email: str = "demo-doctor@example.com"
+
+    # Timeouts (seconds) and limits. Worst case for structuring is space + ollama + ai (~60 s).
+    ai_timeout_seconds: float = 15.0
+    medgemma_timeout_seconds: float = 30.0  # ZeroGPU cold start can be slow
+    ollama_timeout_seconds: float = 15.0
+    rate_limit_per_minute: int = 10
+    rate_limit_per_day: int = 150
+    max_audio_bytes: int = 10 * 1024 * 1024
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()  # type: ignore[call-arg]
