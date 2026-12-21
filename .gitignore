@@ -1,0 +1,21 @@
+# Secrets (each app also has its own .gitignore)
+.env
+.env.*
+!.env.example
+
+# Dependencies and builds
+node_modules/
+.next/
+.venv/
+__pycache__/
+*.pyc
+
+# Supabase local state
+supabase/.branches/
+supabase/.temp/
+
+# Reference projects cloned for inspiration only. Not part of TACIT.
+heard/
+corecai-frontend/
+
+.DS_Store
