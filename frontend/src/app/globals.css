@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+/* Theme from the reference image: pale blue-lavender background, white rounded cards,
+   royal blue primary, near-black navy text, muted slate-blue secondary text. */
+:root {
+  --background: #e6eefc;
+  --foreground: #0b1330;
+
+  /* shadcn/ui tokens, mapped to the TACIT palette so registry components match */
+  --card: #ffffff;
+  --card-foreground: #0b1330;
+  --popover: #ffffff;
+  --popover-foreground: #0b1330;
+  --primary: #1565f0;
+  --primary-foreground: #ffffff;
+  --secondary: #eef3fd;
+  --secondary-foreground: #0b1330;
+  --muted: #eef3fd;
+  --muted-foreground: #5d6d92;
+  --accent: #eef3fd;
+  --accent-foreground: #0b1330;
+  --destructive: #d92d20;
+  --border: #d7e1f5;
+  --input: #d7e1f5;
+  --ring: #2f55e8;
+  --radius: 1.5rem;
+
+  /* TACIT tokens */
+  --surface: #ffffff;
+  --primary-strong: #2f55e8;
+  --ink: #0b1330;
+  --muted-text: #5d6d92;
+  --line: #d7e1f5;
+  --tint: #eef3fd;
+  --success: #12805c;
+  --warning: #b54708;
+
+  --base-font-size: 16px;
+}
+
+/* High-contrast mode (patient preference). Solid colors, no translucency. */
+html[data-contrast="high"] {
+  --background: #ffffff;
+  --foreground: #000000;
+  --primary: #0033cc;
+  --primary-strong: #0033cc;
+  --ink: #000000;
+  --muted-text: #1a1a1a;
+  --muted-foreground: #1a1a1a;
+  --line: #000000;
+  --border: #000000;
+  --tint: #ffffff;
+  --ring: #000000;
+}
+html[data-contrast="high"] body {
+  background: #ffffff;
+}
+
+/* Text size (patient preference) */
+html[data-text-size="large"] {
+  --base-font-size: 19px;
+}
+html[data-text-size="xlarge"] {
+  --base-font-size: 22px;
+}
+html {
+  font-size: var(--base-font-size);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-muted-foreground: var(--muted-foreground);
+
+  /* `muted` is the slate-blue text color used across TACIT pages (text-muted). */
+  --color-muted: var(--muted-text);
+  --color-surface: var(--surface);
+  --color-primary-strong: var(--primary-strong);
+  --color-ink: var(--ink);
+  --color-line: var(--line);
+  --color-tint: var(--tint);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+
+  --radius-sm: calc(var(--radius) - 0.75rem);
+  --radius-md: calc(var(--radius) - 0.5rem);
+  --radius-lg: calc(var(--radius) - 0.25rem);
+  --radius-xl: var(--radius);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: linear-gradient(180deg, #eaf1fd 0%, #dbe5f8 100%) fixed;
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Urdu: Nastaliq needs much more line height than Latin text, or stacked letters overlap. */
+html[lang="ur"] body,
+[lang="ur"] {
+  font-family: var(--font-nastaliq), var(--font-geist-sans), serif;
+  line-height: 2.1;
+}
+html[lang="ur"] :is(h1, h2, h3) {
+  line-height: 1.9;
+  letter-spacing: 0;
+}
+/* Keep tight controls readable: Nastaliq glyphs are tall. */
+html[lang="ur"] :is(button, input, textarea, select, label) {
+  line-height: 1.8;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
