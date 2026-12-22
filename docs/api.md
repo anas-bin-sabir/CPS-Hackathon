@@ -80,7 +80,7 @@ draft -> processing -> awaiting_confirmation -> confirmed -> shared -> reviewed
 processing -> failed -> processing (retry)
 ```
 
-A database trigger refuses any other status change. `confirmed_content` exists exactly when the status is `confirmed`, `shared` or `reviewed`. Editing a `confirmed` row clears the snapshot and moves it back to `awaiting_confirmation`. Shared and reviewed rows can't change, and their `draft_content` must equal `confirmed_content`. Doctors (RLS) only see `shared` and `reviewed` rows of their assigned patients.
+A database trigger refuses any other status change. `confirmed_content` exists exactly when the status is `confirmed`, `shared` or `reviewed`. Editing a `confirmed` row clears the snapshot and moves it back to `awaiting_confirmation`. Shared and reviewed rows can't change, and their `draft_content` must equal `confirmed_content`. Doctors have **no** RLS read access to `summaries`; see "Doctor lists" below.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -102,7 +102,15 @@ A database trigger refuses any other status change. `confirmed_content` exists e
 | `confirmed_at`, `shared_at`, `reviewed_at`, `created_at`, `updated_at` | timestamptz | |
 | `reviewed_by` | uuid \| null | Doctor who marked it reviewed |
 
-The doctor dashboard must select explicit columns and never `draft_content` or `localized`.
+### Doctor lists (`public.doctor_summary_list`)
+
+Doctors never read `summaries` directly, so no summary content reaches a doctor's browser without an audit entry. The queue, patient list and patient history call:
+
+```ts
+supabase.rpc("doctor_summary_list", { p_patient_id: string | null, p_limit: number /* 1-500, default 200 */ })
+```
+
+It returns `shared` and `reviewed` rows of patients assigned to the signed-in, approved, active doctor, ordered new first, then flagged, then newest. Columns: `id`, `patient_id`, `status`, `patient_language`, `structured_by`, `translation_by`, `urgent`, `max_pain`, `flagged`, `confirmed_at`, `shared_at`, `reviewed_at`, `created_at`, `input_modes` (text[]) and `chief_complaint` (the confirmed label only, e.g. "Chest pain", as a triage exception). No patient words, evidence, drafts or translations. Full content only comes from `GET /doctor/summaries/{id}`, which is audited. Live updates use `summary_events` (id and status only).
 
 ```ts
 type PictogramTap = { id: string; category: "body" | "pain" | "symptom" | "duration" };
@@ -172,7 +180,7 @@ If translation fails, the input texts come back unchanged with `translation_by: 
 ```
 → summary row (`status: "draft"`). Patient only.
 
-**`POST /summaries/{id}/structure`** → **202** with the row in `status: "processing"`. The AI work runs in the background (an idle MedGemma Space can take 30–60 s to start). When it finishes, the row becomes `awaiting_confirmation` with `draft_content`, `structured_by`, `max_pain` and `localized`, or `failed` with `failure_reason`. The phone follows the change through Realtime. Allowed from `draft`, `failed` or `awaiting_confirmation` (re-run). A `processing` row older than 3 minutes counts as stuck and can be retried. Runs MedGemma Space, then Ollama, then Gemini, then the cached demo sample. Pictogram taps fill fields directly with no AI.
+**`POST /summaries/{id}/structure`** → **202** with the row in `status: "processing"`. The AI work runs in the background (an idle MedGemma Space can take 30–60 s to start). When it finishes, the row becomes `awaiting_confirmation` with `draft_content`, `structured_by`, `max_pain` and `localized`, or `failed` with `failure_reason`. The phone follows the change through Realtime. Allowed from `draft`, `failed` or `awaiting_confirmation` (re-run). A `processing` row older than 3 minutes counts as stuck and can be retried. Runs MedGemma Space, then Ollama, then Gemini, then the cached demo sample. Pictogram taps fill fields directly with no AI. Rate-limited separately from the `/ai/*` routes: 4 per minute and 40 per day per user and per IP (`STRUCTURE_RATE_LIMIT_PER_MINUTE`, `STRUCTURE_RATE_LIMIT_PER_DAY`), because it is the most expensive call.
 
 **`PATCH /summaries/{id}/fields`** JSON: `{ "edits": [{ "key": "onset", "value": "3 days" }], "remove": ["aggravating_factors.0"] }` → summary row. The patient types edits in their own language: `localized[key]` keeps their words, and the English `draft_content` value is translated with Gemini (or kept as typed if translation fails). Edited fields get `source: "patient_edit"` and keep their original evidence. Resets `item_confirmations`. Owner only, `awaiting_confirmation` or `confirmed` (which goes back to `awaiting_confirmation`).
 

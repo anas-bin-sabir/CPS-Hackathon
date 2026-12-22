@@ -4,27 +4,22 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { api } from "@/lib/api";
 import { getSupabase } from "@/lib/supabase";
-import type { DoctorSummary, Field, Profile, Summary } from "@/types";
+import type { DoctorSummary, InputMode, Profile, Summary } from "@/types";
 
-// Doctor reads. Lists go straight to Supabase (RLS limits them to shared and reviewed summaries of
-// assigned patients). A single summary's full content is always loaded through FastAPI so the view
-// is audit-logged.
-//
-// Doctors only ever get `confirmed_content`. Never select `*`, `draft_content` or `localized` here.
+// Doctor reads. Doctors have no direct read access to `summaries` (migration
+// 20261222144520_doctor_lists_without_content.sql). Lists come from the `doctor_summary_list`
+// database function, which returns metadata and the chief complaint label only. A single summary's
+// full content is always loaded through FastAPI, so every view is audit-logged.
 
-/** Columns a doctor list may read. Keep in sync with DOCTOR_COLUMNS in backend/app/routers/doctor.py. */
-const DOCTOR_LIST_COLUMNS =
-  "id, patient_id, status, patient_language, confirmed_content, structured_by, translation_by, urgent, max_pain, flagged, confirmed_at, shared_at, reviewed_at, created_at, inputs";
+const QUEUE_LIMIT = 200;
 
-const VISIBLE_STATUSES = ["shared", "reviewed"] as const;
-
+/** One row of `doctor_summary_list`. No patient words, evidence, drafts or translations. */
 type DoctorListRow = Pick<
   Summary,
   | "id"
   | "patient_id"
   | "status"
   | "patient_language"
-  | "confirmed_content"
   | "structured_by"
   | "translation_by"
   | "urgent"
@@ -34,13 +29,29 @@ type DoctorListRow = Pick<
   | "shared_at"
   | "reviewed_at"
   | "created_at"
-  | "inputs"
->;
+> & { input_modes: InputMode[]; chief_complaint: string | null };
 
-export type QueueItem = DoctorListRow & { chief_complaint: Field | null };
+export type QueueItem = Omit<DoctorListRow, "input_modes" | "chief_complaint"> & {
+  inputs: { input_modes: InputMode[] };
+  chief_complaint: { value: string } | null;
+};
 
-function toQueueItem(row: DoctorListRow): QueueItem {
-  return { ...row, chief_complaint: row.confirmed_content?.chief_complaint ?? null };
+function toQueueItem({ input_modes, chief_complaint, ...row }: DoctorListRow): QueueItem {
+  return {
+    ...row,
+    inputs: { input_modes: input_modes ?? [] },
+    chief_complaint: chief_complaint ? { value: chief_complaint } : null,
+  };
+}
+
+/** Shared and reviewed summaries the signed-in doctor may see, optionally for one patient. */
+async function doctorList(patientId?: string): Promise<QueueItem[]> {
+  const { data, error } = await getSupabase().rpc("doctor_summary_list", {
+    p_patient_id: patientId ?? null,
+    p_limit: QUEUE_LIMIT,
+  });
+  if (error) throw error;
+  return ((data ?? []) as DoctorListRow[]).map(toQueueItem);
 }
 
 const newest = (a: string | null, b: string | null) => (b ?? "").localeCompare(a ?? "");
@@ -57,8 +68,6 @@ export function sortQueue<T extends Pick<Summary, "status" | "flagged" | "shared
 }
 
 export type PatientName = Pick<Profile, "id" | "display_name">;
-
-const QUEUE_LIMIT = 200;
 
 export const doctorKeys = {
   all: ["doctor"] as const,
@@ -82,17 +91,7 @@ export function useDoctorQueue() {
   return useQuery({
     queryKey: doctorKeys.queue,
     queryFn: async () => {
-      const { data, error } = await getSupabase()
-        .from("summaries")
-        .select(DOCTOR_LIST_COLUMNS)
-        .in("status", [...VISIBLE_STATUSES])
-        // 'shared' sorts after 'reviewed', so descending keeps new ones inside the limit.
-        .order("status", { ascending: false })
-        .order("flagged", { ascending: false })
-        .order("shared_at", { ascending: false, nullsFirst: false })
-        .limit(QUEUE_LIMIT);
-      if (error) throw error;
-      const items = sortQueue(((data ?? []) as unknown as DoctorListRow[]).map(toQueueItem));
+      const items = sortQueue(await doctorList());
       const names = await namesFor(items.map((s) => s.patient_id));
       return items.map((s) => ({ ...s, patient: names.get(s.patient_id) ?? null }));
     },
@@ -120,20 +119,18 @@ export function useAssignedPatients(doctorId: string | undefined) {
 
       const [profiles, summaries] = await Promise.all([
         sb.from("profiles").select("id, display_name, communication_needs, preferences").in("id", ids),
-        sb
-          .from("summaries")
-          .select("id, patient_id, status, shared_at, reviewed_at, flagged, urgent, max_pain")
-          .in("status", [...VISIBLE_STATUSES])
-          .in("patient_id", ids)
-          .order("shared_at", { ascending: false, nullsFirst: false }),
+        doctorList(),
       ]);
       if (profiles.error) throw profiles.error;
-      if (summaries.error) throw summaries.error;
 
       const latest = new Map<string, AssignedPatient["latest"]>();
       const counts = new Map<string, number>();
       const fresh = new Map<string, number>();
-      for (const s of (summaries.data ?? []) as (NonNullable<AssignedPatient["latest"]> & { patient_id: string })[]) {
+      // The list is ordered for the queue; pick each patient's latest by shared_at here.
+      const byShared = summaries
+        .filter((s) => ids.includes(s.patient_id))
+        .sort((a, b) => newest(a.shared_at, b.shared_at));
+      for (const s of byShared) {
         if (!latest.has(s.patient_id)) latest.set(s.patient_id, s);
         counts.set(s.patient_id, (counts.get(s.patient_id) ?? 0) + 1);
         if (s.status === "shared") fresh.set(s.patient_id, (fresh.get(s.patient_id) ?? 0) + 1);
@@ -159,16 +156,7 @@ export function useAssignedPatients(doctorId: string | undefined) {
 export function usePatientSummaries(patientId: string) {
   return useQuery({
     queryKey: doctorKeys.patientSummaries(patientId),
-    queryFn: async () => {
-      const { data, error } = await getSupabase()
-        .from("summaries")
-        .select(DOCTOR_LIST_COLUMNS)
-        .in("status", [...VISIBLE_STATUSES])
-        .eq("patient_id", patientId)
-        .order("shared_at", { ascending: false, nullsFirst: false });
-      if (error) throw error;
-      return ((data ?? []) as unknown as DoctorListRow[]).map(toQueueItem);
-    },
+    queryFn: async () => (await doctorList(patientId)).sort((a, b) => newest(a.shared_at, b.shared_at)),
   });
 }
 
