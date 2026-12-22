@@ -17,7 +17,8 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { LearnedWords } from "@/components/patient/learned-words";
-import { EmptyState, LoadingState } from "@/components/patient/page-states";
+import { EmptyState } from "@/components/patient/page-states";
+import { PatientHistorySkeleton } from "@/components/shared/skeletons";
 import { patientValue, SummaryCard } from "@/components/patient/summary-card";
 import { SummaryLabels } from "@/components/patient/summary-labels";
 import { useMySummaries } from "@/hooks/use-summary";
@@ -37,7 +38,7 @@ export function HistoryView() {
       </header>
 
       {isLoading ? (
-        <LoadingState />
+        <PatientHistorySkeleton />
       ) : error ? (
         <div role="alert" className="flex flex-col items-start gap-3 rounded-[2rem] bg-surface p-5 shadow-sm">
           <p className="text-ink">{t("history.loadError")}</p>

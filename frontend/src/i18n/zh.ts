@@ -320,5 +320,7 @@ export const zh: Messages = {
   "shell.privacyNote": "在您确认之前，任何内容都不会发给医生。",
   "shell.themeDark": "切换到深色模式",
   "shell.themeLight": "切换到浅色模式",
+  "demo.notice": "仅供演示。请不要输入真实的医疗信息。",
+  "demo.account": "演示账户",
   "common.cancel": "取消",
 };

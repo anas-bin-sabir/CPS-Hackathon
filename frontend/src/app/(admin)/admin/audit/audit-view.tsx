@@ -2,11 +2,12 @@
 
 import { ListFilter, RotateCcw, ScrollText } from "lucide-react";
 import { useMemo, useState } from "react";
-import { EmptyState, ErrorState, LoadingState } from "@/components/shared/query-states";
+import { EmptyState, ErrorState } from "@/components/shared/query-states";
+import { TableSkeleton } from "@/components/shared/skeletons";
 import { SimpleSelect } from "@/components/shared/simple-select";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useAllProfiles, useAuditLog, type AuditFilters } from "@/hooks/use-admin-data";
+import { EMPTY_AUDIT_FILTERS, useAllProfiles, useAuditLog, type AuditFilters } from "@/hooks/use-admin-data";
 import { formatDateTime, shortId } from "@/lib/clinical";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +23,7 @@ const ACTIONS: Record<string, string> = {
 };
 
 const ALL = "all";
-const EMPTY: AuditFilters = { actor: null, target: null, action: null, from: "", to: "" };
+const EMPTY: AuditFilters = EMPTY_AUDIT_FILTERS;
 
 export default function AdminAuditPage() {
   const [filters, setFilters] = useState<AuditFilters>(EMPTY);
@@ -112,13 +113,15 @@ export default function AdminAuditPage() {
       </section>
 
       {log.isLoading ? (
-        <LoadingState label="Loading audit log…" />
+        <section className="rounded-[2rem] bg-surface p-3 shadow-sm sm:p-5">
+          <TableSkeleton label="Loading audit log…" columns={["Time", "Actor", "Action", "Summary", "Affects"]} rows={6} divided />
+        </section>
       ) : log.isError ? (
         <ErrorState error={log.error} onRetry={() => log.refetch()} />
       ) : !log.data?.length ? (
         <EmptyState title={filtered ? "No entries match these filters" : "No activity yet"} icon={<ScrollText size={22} aria-hidden />} />
       ) : (
-        <section aria-label="Audit entries" className="rounded-[2rem] bg-surface p-3 shadow-sm sm:p-5">
+        <section aria-label="Audit entries" aria-busy={log.isPlaceholderData || undefined} className="rounded-[2rem] bg-surface p-3 shadow-sm sm:p-5">
           {log.data.length === 200 ? <p className="px-2 pb-2 text-sm text-muted">Showing the newest 200 entries. Narrow the filters to see older ones.</p> : null}
 
           <ul className="flex flex-col divide-y divide-line md:hidden">

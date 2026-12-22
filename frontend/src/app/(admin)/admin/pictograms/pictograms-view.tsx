@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { CATEGORY_LABELS, PictogramFormDialog } from "@/components/admin/pictogram-form";
 import { ArasaacCredit } from "@/components/patient/arasaac-credit";
 import { ArasaacImage } from "@/components/patient/arasaac-image";
-import { EmptyState, ErrorState, LoadingState } from "@/components/shared/query-states";
+import { EmptyState, ErrorState } from "@/components/shared/query-states";
 import { adminKeys, useAdminPictograms } from "@/hooks/use-admin-data";
 import { api } from "@/lib/api";
 import { languageName } from "@/lib/clinical";
@@ -36,6 +36,13 @@ export default function AdminPictogramsPage() {
     return [...set];
   }, [library.data]);
 
+  // New pictograms go after the last one in their group.
+  const nextSortOrder = useMemo(() => {
+    const next: Partial<Record<PictogramCategory, number>> = {};
+    for (const c of CATEGORIES) next[c] = groups[c].reduce((m, p) => Math.max(m, p.sort_order), 0) + 10;
+    return next;
+  }, [groups]);
+
   function openEditor(p: Pictogram | null) {
     setEditing(p);
     setOpen(true);
@@ -48,21 +55,42 @@ export default function AdminPictogramsPage() {
           <h1 className="text-4xl font-light leading-tight tracking-tight text-ink sm:text-5xl">
             Pictogram <span className="font-bold">library</span>
           </h1>
-          <p className="text-muted">Body areas, pain faces, symptoms and durations that patients can tap.</p>
+          <p className="text-muted">
+            Body areas, pain faces, symptoms and durations that patients can tap. To add one, search a word, pick a
+            picture, and check the suggested translations.
+          </p>
         </div>
         <button
           type="button"
           onClick={() => openEditor(null)}
           className="inline-flex h-12 items-center gap-2 rounded-full bg-primary-strong px-6 font-medium text-white transition hover:bg-primary"
         >
-          <Plus size={18} aria-hidden /> Add pictogram
+          <Plus size={18} aria-hidden /> Add pictograms
         </button>
       </section>
 
       <ArasaacCredit className="-mt-2" />
 
       {library.isLoading ? (
-        <LoadingState label="Loading library…" />
+        <div role="status" className="flex flex-col gap-4">
+          <span className="sr-only">Loading library…</span>
+          {CATEGORIES.slice(0, 2).map((c) => (
+            <div key={c} aria-hidden className="flex flex-col gap-3 rounded-[2rem] bg-surface p-5 shadow-sm sm:p-6">
+              <div className="h-6 w-40 animate-pulse rounded-full bg-tint" />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <div key={i} className="flex items-center gap-3 rounded-3xl border border-line p-3">
+                    <div className="h-16 w-16 shrink-0 animate-pulse rounded-2xl bg-tint" />
+                    <div className="flex flex-1 flex-col gap-2">
+                      <div className="h-4 w-2/3 animate-pulse rounded-full bg-tint" />
+                      <div className="h-3 w-1/2 animate-pulse rounded-full bg-tint" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       ) : library.isError ? (
         <ErrorState error={library.error} onRetry={() => library.refetch()} />
       ) : !library.data?.length ? (
@@ -129,12 +157,14 @@ export default function AdminPictogramsPage() {
         existing={editing}
         languages={languages}
         takenIds={(library.data ?? []).map((p) => p.id)}
+        nextSortOrder={nextSortOrder}
         onSave={async ({ id, ...body }) => {
           await api.upsertPictogram(id, body);
           await Promise.all([
             qc.invalidateQueries({ queryKey: adminKeys.pictograms }),
             qc.invalidateQueries({ queryKey: ["pictograms"] }),
             qc.invalidateQueries({ queryKey: ["admin", "audit"] }),
+            qc.invalidateQueries({ queryKey: ["admin", "stats"] }),
           ]);
         }}
       />

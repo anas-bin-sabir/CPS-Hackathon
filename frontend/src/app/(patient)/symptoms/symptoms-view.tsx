@@ -23,7 +23,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { use, useId, useState } from "react";
 import { browser } from "react-dom";
-import { EmptyState, errorText, LoadingState } from "@/components/patient/page-states";
+import { EmptyState, errorText } from "@/components/patient/page-states";
+import { PatientSummarySkeleton } from "@/components/shared/skeletons";
 import { patientValue, SummaryCard } from "@/components/patient/summary-card";
 import { SummaryLabels } from "@/components/patient/summary-labels";
 import { Textarea } from "@/components/ui/textarea";
@@ -67,7 +68,7 @@ export function SymptomsView() {
           icon={<MessageSquarePlus size={24} aria-hidden />}
         />
       ) : isLoading ? (
-        <LoadingState />
+        <PatientSummarySkeleton />
       ) : error ? (
         <div role="alert" className="flex flex-col items-start gap-3 rounded-[2rem] bg-surface p-5 shadow-sm">
           <p className="text-ink">{t("common.loadSummaryError")}</p>

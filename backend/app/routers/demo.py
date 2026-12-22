@@ -15,6 +15,7 @@ from collections import defaultdict, deque
 
 from fastapi import APIRouter, HTTPException, Request, status
 
+from app.auth import invalidate_profile
 from app.config import get_settings
 from app.db import get_db
 from app.rate_limit import _client_ip
@@ -78,6 +79,7 @@ async def ensure_demo_doctor() -> str:
             .eq("id", doctor_id)
             .execute()
         )
+        invalidate_profile(doctor_id)
         guests = await db.table("profiles").select("id").eq("is_guest", True).eq("role", "patient").execute()
         rows = [{"doctor_id": doctor_id, "patient_id": g["id"]} for g in (guests.data or [])]
         if rows:

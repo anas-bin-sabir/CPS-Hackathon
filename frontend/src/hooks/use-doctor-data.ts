@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { api } from "@/lib/api";
 import { getSupabase } from "@/lib/supabase";
@@ -86,18 +86,6 @@ async function namesFor(ids: string[]): Promise<Map<string, PatientName>> {
   return new Map((data as PatientName[]).map((p) => [p.id, p]));
 }
 
-/** Shared and reviewed summaries for the doctor's assigned patients, sorted by `sortQueue`. */
-export function useDoctorQueue() {
-  return useQuery({
-    queryKey: doctorKeys.queue,
-    queryFn: async () => {
-      const items = sortQueue(await doctorList());
-      const names = await namesFor(items.map((s) => s.patient_id));
-      return items.map((s) => ({ ...s, patient: names.get(s.patient_id) ?? null }));
-    },
-  });
-}
-
 export type AssignedPatient = Pick<Profile, "id" | "display_name" | "communication_needs" | "preferences"> & {
   latest: Pick<Summary, "id" | "status" | "shared_at" | "reviewed_at" | "flagged" | "urgent" | "max_pain"> | null;
   sharedCount: number;
@@ -105,74 +93,108 @@ export type AssignedPatient = Pick<Profile, "id" | "display_name" | "communicati
   newCount: number;
 };
 
+/**
+ * Query options for doctor lists, shared by the hooks below and by prefetching in the app shell.
+ * There is deliberately no factory for a single summary: opening one is audit-logged, so it is
+ * never prefetched.
+ */
+export const doctorQueries = {
+  /** Shared and reviewed summaries for the doctor's assigned patients, sorted by `sortQueue`. */
+  queue: () =>
+    queryOptions({
+      queryKey: doctorKeys.queue,
+      queryFn: async () => {
+        const items = sortQueue(await doctorList());
+        const names = await namesFor(items.map((s) => s.patient_id));
+        return items.map((s) => ({ ...s, patient: names.get(s.patient_id) ?? null }));
+      },
+    }),
+
+  /** Patients assigned to this doctor, with their latest shared summary. */
+  patients: (doctorId: string | undefined) =>
+    queryOptions({
+      queryKey: doctorKeys.patients(doctorId),
+      enabled: !!doctorId,
+      queryFn: async (): Promise<AssignedPatient[]> => {
+        const sb = getSupabase();
+        const { data: rows, error } = await sb.from("care_assignments").select("patient_id").eq("doctor_id", doctorId!);
+        if (error) throw error;
+        const ids = (rows ?? []).map((r) => r.patient_id as string);
+        if (!ids.length) return [];
+
+        const [profiles, summaries] = await Promise.all([
+          sb.from("profiles").select("id, display_name, communication_needs, preferences").in("id", ids),
+          doctorList(),
+        ]);
+        if (profiles.error) throw profiles.error;
+
+        const latest = new Map<string, AssignedPatient["latest"]>();
+        const counts = new Map<string, number>();
+        const fresh = new Map<string, number>();
+        // The list is ordered for the queue; pick each patient's latest by shared_at here.
+        const byShared = summaries
+          .filter((s) => ids.includes(s.patient_id))
+          .sort((a, b) => newest(a.shared_at, b.shared_at));
+        for (const s of byShared) {
+          if (!latest.has(s.patient_id)) latest.set(s.patient_id, s);
+          counts.set(s.patient_id, (counts.get(s.patient_id) ?? 0) + 1);
+          if (s.status === "shared") fresh.set(s.patient_id, (fresh.get(s.patient_id) ?? 0) + 1);
+        }
+        return (profiles.data as Omit<AssignedPatient, "latest" | "sharedCount" | "newCount">[])
+          .map((p) => ({
+            ...p,
+            latest: latest.get(p.id) ?? null,
+            sharedCount: counts.get(p.id) ?? 0,
+            newCount: fresh.get(p.id) ?? 0,
+          }))
+          .sort(
+            (a, b) =>
+              Number(b.newCount > 0) - Number(a.newCount > 0) ||
+              (b.latest?.shared_at ?? "").localeCompare(a.latest?.shared_at ?? "") ||
+              a.display_name.localeCompare(b.display_name),
+          );
+      },
+    }),
+
+  /** One patient's shared and reviewed summaries (list only; full content loads through the audited route). */
+  patientSummaries: (patientId: string) =>
+    queryOptions({
+      queryKey: doctorKeys.patientSummaries(patientId),
+      queryFn: async () => (await doctorList(patientId)).sort((a, b) => newest(a.shared_at, b.shared_at)),
+    }),
+
+  patientProfile: (patientId: string) =>
+    queryOptions({
+      queryKey: doctorKeys.patientProfile(patientId),
+      queryFn: async () => {
+        const { data, error } = await getSupabase()
+          .from("profiles")
+          .select("id, display_name, preferences, communication_needs")
+          .eq("id", patientId)
+          .maybeSingle();
+        if (error) throw error;
+        return data as Pick<Profile, "id" | "display_name" | "preferences" | "communication_needs"> | null;
+      },
+    }),
+};
+
+/** Shared and reviewed summaries for the doctor's assigned patients, sorted by `sortQueue`. */
+export function useDoctorQueue() {
+  return useQuery(doctorQueries.queue());
+}
+
 /** Patients assigned to this doctor, with their latest shared summary. */
 export function useAssignedPatients(doctorId: string | undefined) {
-  return useQuery({
-    queryKey: doctorKeys.patients(doctorId),
-    enabled: !!doctorId,
-    queryFn: async (): Promise<AssignedPatient[]> => {
-      const sb = getSupabase();
-      const { data: rows, error } = await sb.from("care_assignments").select("patient_id").eq("doctor_id", doctorId!);
-      if (error) throw error;
-      const ids = (rows ?? []).map((r) => r.patient_id as string);
-      if (!ids.length) return [];
-
-      const [profiles, summaries] = await Promise.all([
-        sb.from("profiles").select("id, display_name, communication_needs, preferences").in("id", ids),
-        doctorList(),
-      ]);
-      if (profiles.error) throw profiles.error;
-
-      const latest = new Map<string, AssignedPatient["latest"]>();
-      const counts = new Map<string, number>();
-      const fresh = new Map<string, number>();
-      // The list is ordered for the queue; pick each patient's latest by shared_at here.
-      const byShared = summaries
-        .filter((s) => ids.includes(s.patient_id))
-        .sort((a, b) => newest(a.shared_at, b.shared_at));
-      for (const s of byShared) {
-        if (!latest.has(s.patient_id)) latest.set(s.patient_id, s);
-        counts.set(s.patient_id, (counts.get(s.patient_id) ?? 0) + 1);
-        if (s.status === "shared") fresh.set(s.patient_id, (fresh.get(s.patient_id) ?? 0) + 1);
-      }
-      return (profiles.data as Omit<AssignedPatient, "latest" | "sharedCount" | "newCount">[])
-        .map((p) => ({
-          ...p,
-          latest: latest.get(p.id) ?? null,
-          sharedCount: counts.get(p.id) ?? 0,
-          newCount: fresh.get(p.id) ?? 0,
-        }))
-        .sort(
-          (a, b) =>
-            Number(b.newCount > 0) - Number(a.newCount > 0) ||
-            (b.latest?.shared_at ?? "").localeCompare(a.latest?.shared_at ?? "") ||
-            a.display_name.localeCompare(b.display_name),
-        );
-    },
-  });
+  return useQuery(doctorQueries.patients(doctorId));
 }
 
 /** One patient's shared and reviewed summaries (list only; full content loads through the audited route). */
 export function usePatientSummaries(patientId: string) {
-  return useQuery({
-    queryKey: doctorKeys.patientSummaries(patientId),
-    queryFn: async () => (await doctorList(patientId)).sort((a, b) => newest(a.shared_at, b.shared_at)),
-  });
+  return useQuery(doctorQueries.patientSummaries(patientId));
 }
 
 export function usePatientProfile(patientId: string) {
-  return useQuery({
-    queryKey: doctorKeys.patientProfile(patientId),
-    queryFn: async () => {
-      const { data, error } = await getSupabase()
-        .from("profiles")
-        .select("id, display_name, preferences, communication_needs")
-        .eq("id", patientId)
-        .maybeSingle();
-      if (error) throw error;
-      return data as Pick<Profile, "id" | "display_name" | "preferences" | "communication_needs"> | null;
-    },
-  });
+  return useQuery(doctorQueries.patientProfile(patientId));
 }
 
 /**
@@ -191,23 +213,61 @@ export function useDoctorSummary(summaryId: string | null) {
   });
 }
 
-/** shared -> reviewed. Updates the open summary in place and refreshes the lists. */
+type ReviewPatch = Pick<Summary, "status" | "reviewed_at">;
+
+/**
+ * shared -> reviewed. Optimistic: the open summary and the lists show "reviewed" at once, with a
+ * local timestamp that the server's row replaces on success. Rolled back if the API refuses (for
+ * example 409 when the summary changed). The lists are refetched once it settles.
+ */
 export function useMarkReviewed(summaryId: string) {
   const qc = useQueryClient();
+
+  const patchLists = (change: (s: QueueItem) => QueueItem) => {
+    const patch = (list: QueueItem[] | undefined) => list?.map((s) => (s.id === summaryId ? change(s) : s));
+    qc.setQueriesData<QueueItem[]>({ queryKey: ["doctor", "patient-summaries"] }, patch);
+    qc.setQueriesData<QueueItem[]>({ queryKey: doctorKeys.queue }, (list) => {
+      const next = patch(list);
+      return next ? sortQueue(next) : next;
+    });
+  };
+  const apply = (fields: ReviewPatch) => {
+    qc.setQueryData<DoctorSummary>(doctorKeys.summary(summaryId), (old) => (old ? { ...old, ...fields } : old));
+    patchLists((s) => ({ ...s, ...fields }));
+  };
+
   return useMutation({
     mutationFn: () => api.markReviewed(summaryId),
+    onMutate: async () => {
+      await Promise.all([
+        qc.cancelQueries({ queryKey: doctorKeys.queue }),
+        qc.cancelQueries({ queryKey: ["doctor", "patient-summaries"] }),
+      ]);
+      const before = qc.getQueryData<DoctorSummary>(doctorKeys.summary(summaryId));
+      const listBefore = new Map<string, ReviewPatch>();
+      for (const [, list] of qc.getQueriesData<QueueItem[]>({ queryKey: ["doctor"] })) {
+        const row = Array.isArray(list) ? list.find((s) => s.id === summaryId) : undefined;
+        if (row) listBefore.set(row.id, { status: row.status, reviewed_at: row.reviewed_at });
+      }
+      apply({ status: "reviewed", reviewed_at: new Date().toISOString() });
+      return { before, listBefore };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.before) {
+        const { status, reviewed_at } = ctx.before;
+        qc.setQueryData<DoctorSummary>(doctorKeys.summary(summaryId), (old) => (old ? { ...old, status, reviewed_at } : old));
+      }
+      const prev = ctx?.listBefore.get(summaryId);
+      if (prev) patchLists((s) => ({ ...s, ...prev }));
+    },
     onSuccess: (row) => {
       qc.setQueryData<DoctorSummary>(doctorKeys.summary(summaryId), (old) => (old ? { ...old, ...row } : old));
-      const patch = (list: QueueItem[] | undefined) =>
-        list?.map((s) => (s.id === summaryId ? { ...s, status: row.status, reviewed_at: row.reviewed_at } : s));
-      qc.setQueriesData<QueueItem[]>({ queryKey: ["doctor", "patient-summaries"] }, patch);
-      qc.setQueriesData<QueueItem[]>({ queryKey: doctorKeys.queue }, (list) => {
-        const next = patch(list);
-        return next ? sortQueue(next) : next;
-      });
-      qc.invalidateQueries({ queryKey: ["doctor", "queue"] });
-      qc.invalidateQueries({ queryKey: ["doctor", "patients"] });
-      qc.invalidateQueries({ queryKey: ["doctor", "patient-summaries"] });
+      patchLists((s) => ({ ...s, status: row.status, reviewed_at: row.reviewed_at }));
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ["doctor", "queue"] });
+      void qc.invalidateQueries({ queryKey: ["doctor", "patients"] });
+      void qc.invalidateQueries({ queryKey: ["doctor", "patient-summaries"] });
     },
   });
 }

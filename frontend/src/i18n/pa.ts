@@ -320,5 +320,7 @@ export const pa: Messages = {
   "shell.privacyNote": "ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਪੁਸ਼ਟੀ ਨਾ ਕਰੋ, ਡਾਕਟਰ ਤੱਕ ਕੁਝ ਨਹੀਂ ਪਹੁੰਚਦਾ।",
   "shell.themeDark": "ਡਾਰਕ ਮੋਡ ਚਾਲੂ ਕਰੋ",
   "shell.themeLight": "ਲਾਈਟ ਮੋਡ ਚਾਲੂ ਕਰੋ",
+  "demo.notice": "ਸਿਰਫ਼ ਡੈਮੋ। ਅਸਲ ਡਾਕਟਰੀ ਜਾਣਕਾਰੀ ਨਾ ਭਰੋ।",
+  "demo.account": "ਡੈਮੋ ਖਾਤਾ",
   "common.cancel": "ਰੱਦ ਕਰੋ",
 };

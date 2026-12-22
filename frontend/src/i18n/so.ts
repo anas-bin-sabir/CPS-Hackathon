@@ -320,5 +320,7 @@ export const so: Messages = {
   "shell.privacyNote": "Waxba ma gaaraan dhakhtarkaaga ilaa aad xaqiijiso.",
   "shell.themeDark": "U beddel habka madow",
   "shell.themeLight": "U beddel habka iftiinka",
+  "demo.notice": "Tijaabo keliya. Ha qorin macluumaad caafimaad oo dhab ah.",
+  "demo.account": "Akoon tijaabo",
   "common.cancel": "Jooji",
 };

@@ -32,8 +32,9 @@ import {
   formatNumber,
   type Series,
 } from "@/components/admin/dashboard-charts";
-import { ErrorState, LoadingState } from "@/components/shared/query-states";
-import { api } from "@/lib/api";
+import { ErrorState } from "@/components/shared/query-states";
+import { AdminDashboardSkeleton } from "@/components/shared/skeletons";
+import { adminQueries } from "@/hooks/use-admin-data";
 import { LANGUAGES } from "@/lib/languages";
 import { cn } from "@/lib/utils";
 import type { AdminStats, SummaryStatus } from "@/types";
@@ -92,12 +93,8 @@ const cumulative = (xs: number[]) => xs.map((_, i) => sum(xs.slice(0, i + 1)));
 
 export default function AdminDashboard() {
   const [days, setDays] = useState<number>(30);
-  const query = useQuery({
-    queryKey: ["admin", "stats", days],
-    queryFn: () => api.adminStats(days),
-    refetchInterval: 60_000,
-    placeholderData: (prev) => prev,
-  });
+  // Keeps the previous range on screen while another loads (placeholderData in adminQueries.stats).
+  const query = useQuery({ ...adminQueries.stats(days), refetchInterval: 60_000 });
   const stats = query.data;
 
   return (
@@ -142,7 +139,7 @@ export default function AdminDashboard() {
       </div>
 
       {query.isLoading ? (
-        <LoadingState label="Loading dashboard…" />
+        <AdminDashboardSkeleton />
       ) : query.isError || !stats ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : (

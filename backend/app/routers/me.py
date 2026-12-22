@@ -6,7 +6,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.auth import CurrentUser, get_current_user
+from app.auth import CurrentUser, get_current_user, invalidate_profile
 from app.db import get_db
 
 router = APIRouter()
@@ -53,6 +53,7 @@ async def _update_own(user_id: str, values: dict[str, Any], *, extra_filters: di
     for col, val in (extra_filters or {}).items():
         q = q.eq(col, val)
     res = await q.execute()
+    invalidate_profile(user_id)
     if not res.data:
         raise HTTPException(status.HTTP_409_CONFLICT, "Profile could not be updated")
     return res.data[0]

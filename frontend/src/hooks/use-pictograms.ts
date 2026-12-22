@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { getSupabase } from "@/lib/supabase";
 import type { Pictogram, PictogramCategory } from "@/types";
 
@@ -52,9 +52,9 @@ export function groupPictograms(rows: Pictogram[]): PictogramGroups {
   return groups;
 }
 
-/** Active pictograms from the admin-managed library, grouped by category and sorted by sort_order. */
-export function usePictograms() {
-  const query = useQuery({
+/** Active pictograms from the library. Shared by `usePictograms` and prefetching in the app shell. */
+export const pictogramsQuery = () =>
+  queryOptions({
     queryKey: ["pictograms"],
     staleTime: 5 * 60_000,
     queryFn: async () => {
@@ -67,6 +67,10 @@ export function usePictograms() {
       return (data ?? []) as Pictogram[];
     },
   });
+
+/** Active pictograms from the admin-managed library, grouped by category and sorted by sort_order. */
+export function usePictograms() {
+  const query = useQuery(pictogramsQuery());
 
   const rows = query.data ?? [];
   const fromLibrary = groupPictograms(rows);

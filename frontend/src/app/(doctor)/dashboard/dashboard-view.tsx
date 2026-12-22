@@ -6,11 +6,13 @@ import { toast } from "sonner";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlagBadges, InputModeIcons, ProvenanceBadge, ReviewStatusBadge } from "@/components/doctor/summary-badges";
-import { EmptyState, ErrorState, LoadingState } from "@/components/shared/query-states";
+import { EmptyState, ErrorState } from "@/components/shared/query-states";
+import { CardListSkeleton } from "@/components/shared/skeletons";
 import { useDoctorQueue, useSummaryRealtime, type PatientName, type QueueItem } from "@/hooks/use-doctor-data";
 import { useNow } from "@/hooks/use-now";
 import { formatDateTime, timeAgo } from "@/lib/clinical";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 const DAY = 24 * 3600 * 1000;
@@ -103,7 +105,11 @@ export default function DashboardPage() {
               <Icon size={20} aria-hidden />
             </span>
             <div className="min-w-0">
-              <p className="text-2xl font-semibold leading-none tabular-nums text-ink">{queue.isLoading ? "–" : value}</p>
+              {queue.isLoading ? (
+                <Skeleton className="h-6 w-8 rounded-lg" aria-hidden />
+              ) : (
+                <p className="text-2xl font-semibold leading-none tabular-nums text-ink">{value}</p>
+              )}
               <p className="mt-1 truncate text-xs text-muted">{label}</p>
             </div>
           </div>
@@ -126,7 +132,7 @@ export default function DashboardPage() {
       </div>
 
       {queue.isLoading ? (
-        <LoadingState label="Loading queue…" />
+        <CardListSkeleton label="Loading queue…" rows={4} withHeading />
       ) : queue.isError ? (
         <ErrorState error={queue.error} onRetry={() => queue.refetch()} />
       ) : (

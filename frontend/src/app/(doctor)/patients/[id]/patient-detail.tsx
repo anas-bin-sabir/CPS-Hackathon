@@ -7,7 +7,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { FlagBadges, InputModeIcons, ProvenanceBadge, ReviewStatusBadge } from "@/components/doctor/summary-badges";
 import { OriginalInputsCard, StructuredSummaryCard } from "@/components/doctor/summary-detail";
-import { EmptyState, ErrorState, LoadingState } from "@/components/shared/query-states";
+import { EmptyState, ErrorState } from "@/components/shared/query-states";
+import { DetailPageSkeleton, SummaryChipsSkeleton, SummaryPanelsSkeleton } from "@/components/shared/skeletons";
 import { useDoctorSummary, useMarkReviewed, usePatientProfile, usePatientSummaries } from "@/hooks/use-doctor-data";
 import { useNow } from "@/hooks/use-now";
 import { ApiError } from "@/lib/api";
@@ -81,7 +82,7 @@ export function PatientDetail() {
   const patient = detail.data?.patient ?? profile.data ?? null;
   const notes = preferenceNotes(patient?.preferences);
 
-  if (profile.isLoading && list.isLoading) return <LoadingState label="Loading patient…" />;
+  if (profile.isLoading && list.isLoading) return <DetailPageSkeleton />;
   if (profile.isError) return <ErrorState error={profile.error} onRetry={() => profile.refetch()} />;
   if (!profile.isLoading && !profile.data && !detail.data) {
     return (
@@ -136,7 +137,7 @@ export function PatientDetail() {
           Shared summaries
         </h2>
         {list.isLoading ? (
-          <LoadingState label="Loading summaries…" />
+          <SummaryChipsSkeleton />
         ) : list.isError ? (
           <ErrorState error={list.error} onRetry={() => list.refetch()} />
         ) : !list.data?.length ? (
@@ -187,7 +188,7 @@ export function PatientDetail() {
 
       {selectedId ? (
         detail.isLoading ? (
-          <LoadingState label="Opening summary…" />
+          <SummaryPanelsSkeleton />
         ) : detail.isError ? (
           <ErrorState error={detail.error} onRetry={() => detail.refetch()} />
         ) : detail.data ? (

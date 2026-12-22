@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { useSession } from "@/hooks/use-profile";
@@ -39,6 +39,32 @@ export function setSummaryCache(qc: QueryClient, summary: Summary) {
   });
 }
 
+/** Query options for one summary row (RLS: own rows only). Used by `useSummary` and prefetching. */
+export const summaryQuery = (id: string | null | undefined) =>
+  queryOptions({
+    queryKey: summaryKey(id),
+    queryFn: async () => {
+      const { data, error } = await getSupabase().from("summaries").select("*").eq("id", id!).maybeSingle();
+      if (error) throw error;
+      return (data as Summary | null) ?? null;
+    },
+  });
+
+/** Query options for the patient's own summaries, newest first. Used by `useMySummaries` and prefetching. */
+export const mySummariesQuery = (userId: string | null | undefined) =>
+  queryOptions({
+    queryKey: mySummariesKey(userId),
+    queryFn: async () => {
+      const { data, error } = await getSupabase()
+        .from("summaries")
+        .select("*")
+        .eq("patient_id", userId!)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as Summary[];
+    },
+  });
+
 /** One summary by id, kept fresh with Realtime. `data` is null when the row doesn't exist or isn't yours. */
 export function useSummary(id: string | null | undefined) {
   const qc = useQueryClient();
@@ -46,13 +72,8 @@ export function useSummary(id: string | null | undefined) {
   const userId = session?.user.id;
 
   const query = useQuery({
-    queryKey: summaryKey(id),
+    ...summaryQuery(id),
     enabled: !!id && !!userId,
-    queryFn: async () => {
-      const { data, error } = await getSupabase().from("summaries").select("*").eq("id", id!).maybeSingle();
-      if (error) throw error;
-      return (data as Summary | null) ?? null;
-    },
     // Realtime can be slow to connect on phones, so poll while the AI is working, as a fallback.
     refetchInterval: (q) => {
       const row = q.state.data;
@@ -100,19 +121,7 @@ export function useMySummaries() {
   const session = useSession();
   const userId = session?.user.id;
 
-  const query = useQuery({
-    queryKey: mySummariesKey(userId),
-    enabled: !!userId,
-    queryFn: async () => {
-      const { data, error } = await getSupabase()
-        .from("summaries")
-        .select("*")
-        .eq("patient_id", userId!)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as Summary[];
-    },
-  });
+  const query = useQuery({ ...mySummariesQuery(userId), enabled: !!userId });
 
   useEffect(() => {
     if (!userId) return;

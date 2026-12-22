@@ -320,5 +320,7 @@ export const bn: Messages = {
   "shell.privacyNote": "আপনি নিশ্চিত না করা পর্যন্ত ডাক্তারের কাছে কিছুই যায় না।",
   "shell.themeDark": "ডার্ক মোড চালু করুন",
   "shell.themeLight": "লাইট মোড চালু করুন",
+  "demo.notice": "শুধু ডেমো। আসল চিকিৎসার তথ্য লিখবেন না।",
+  "demo.account": "ডেমো অ্যাকাউন্ট",
   "common.cancel": "বাতিল",
 };

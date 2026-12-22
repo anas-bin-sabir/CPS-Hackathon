@@ -4,13 +4,21 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Link2, Loader2, Search, Trash2, Unlink, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { EmptyState, ErrorState, InlineError, LoadingState } from "@/components/shared/query-states";
+import { EmptyState, ErrorState, InlineError } from "@/components/shared/query-states";
+import { RowListSkeleton, TableSkeleton } from "@/components/shared/skeletons";
 import { SimpleSelect } from "@/components/shared/simple-select";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { adminKeys, useAllProfiles, useAssignments } from "@/hooks/use-admin-data";
+import {
+  adminKeys,
+  patchProfile,
+  useAllProfiles,
+  useAssignments,
+  useOptimisticAdminWrite,
+  type Assignment,
+} from "@/hooks/use-admin-data";
 import { useProfile } from "@/hooks/use-profile";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/clinical";
@@ -99,7 +107,6 @@ export default function AdminUsersPage() {
 
   const [doctorId, setDoctorId] = useState<string | null>(null);
   const [patientId, setPatientId] = useState<string | null>(null);
-  const [assigning, setAssigning] = useState(false);
   const [assignError, setAssignError] = useState<unknown>(null);
 
   const byId = useMemo(() => new Map((profiles.data ?? []).map((p) => [p.id, p])), [profiles.data]);
@@ -118,29 +125,52 @@ export default function AdminUsersPage() {
       qc.invalidateQueries({ queryKey: ["admin", "audit"] }),
     ]);
 
-  async function unsuspend(u: Profile) {
+  // Role, suspend and assignment changes show in the lists at once and roll back if the API refuses.
+  const setRole = useOptimisticAdminWrite(
+    ({ user, role }: { user: Profile; role: Role }) => api.setRole(user.id, role),
+    ({ user, role }) => ({
+      // Making someone a doctor also approves them and closes any open request (as the API does).
+      profiles: patchProfile(user.id, role === "doctor" ? { role, approved: true, requested_role: null } : { role }),
+    }),
+  );
+  const setSuspended = useOptimisticAdminWrite(
+    ({ user, suspended }: { user: Profile; suspended: boolean }) => api.suspend(user.id, suspended),
+    ({ user, suspended }) => ({ profiles: patchProfile(user.id, { suspended }) }),
+  );
+  const assignWrite = useOptimisticAdminWrite(
+    (a: Pick<Assignment, "doctor_id" | "patient_id">) => api.assign(a.doctor_id, a.patient_id),
+    (a) => ({
+      assignments: (list) =>
+        list.some((x) => x.doctor_id === a.doctor_id && x.patient_id === a.patient_id)
+          ? list
+          : [{ ...a, created_at: new Date().toISOString() }, ...list],
+    }),
+  );
+  const unassignWrite = useOptimisticAdminWrite(
+    (a: Pick<Assignment, "doctor_id" | "patient_id">) => api.unassign(a.doctor_id, a.patient_id),
+    (a) => ({ assignments: (list) => list.filter((x) => !(x.doctor_id === a.doctor_id && x.patient_id === a.patient_id)) }),
+  );
+
+  function unsuspend(u: Profile) {
     setRowError(null);
-    try {
-      await api.suspend(u.id, false);
-      await refresh();
-    } catch (e) {
-      setRowError(e);
-    }
+    setSuspended.mutate({ user: u, suspended: false }, { onError: setRowError });
   }
 
-  async function assign() {
+  function assign() {
     if (!doctorId || !patientId) return;
-    setAssigning(true);
     setAssignError(null);
-    try {
-      await api.assign(doctorId, patientId);
-      setPatientId(null);
-      await refresh();
-    } catch (e) {
-      setAssignError(e);
-    } finally {
-      setAssigning(false);
-    }
+    const chosen = patientId;
+    setPatientId(null);
+    // On failure the row disappears again and the patient goes back in the picker.
+    assignWrite.mutate(
+      { doctor_id: doctorId, patient_id: chosen },
+      {
+        onError: (e) => {
+          setAssignError(e);
+          setPatientId(chosen);
+        },
+      },
+    );
   }
 
   const dialog = (() => {
@@ -157,7 +187,7 @@ export default function AdminUsersPage() {
                 : "They lose any doctor or admin access.",
           confirmLabel: `Make ${pending.role}`,
           destructive: false,
-          run: () => api.setRole(pending.user.id, pending.role),
+          run: () => setRole.mutateAsync({ user: pending.user, role: pending.role }),
         };
       case "suspend":
         return {
@@ -165,7 +195,7 @@ export default function AdminUsersPage() {
           description: "They are signed out of the API and can't use TACIT until you turn this off.",
           confirmLabel: "Suspend",
           destructive: true,
-          run: () => api.suspend(pending.user.id, true),
+          run: () => setSuspended.mutateAsync({ user: pending.user, suspended: true }),
         };
       case "delete":
         return {
@@ -173,7 +203,11 @@ export default function AdminUsersPage() {
           description: "This permanently deletes the account, its summaries and its care assignments. It can't be undone.",
           confirmLabel: "Delete user",
           destructive: true,
-          run: () => api.deleteUser(pending.user.id),
+          // Not optimistic: deleting also removes summaries and assignments on the server.
+          run: async () => {
+            await api.deleteUser(pending.user.id);
+            await refresh();
+          },
         };
       case "unassign":
         return {
@@ -181,7 +215,7 @@ export default function AdminUsersPage() {
           description: `${pending.doctor?.display_name ?? "The doctor"} will no longer see ${pending.patient?.display_name ?? "this patient"}'s shared summaries.`,
           confirmLabel: "Unassign",
           destructive: true,
-          run: () => api.unassign(pending.doctorId, pending.patientId),
+          run: () => unassignWrite.mutateAsync({ doctor_id: pending.doctorId, patient_id: pending.patientId }),
         };
     }
   })();
@@ -218,7 +252,7 @@ export default function AdminUsersPage() {
         <InlineError error={rowError} />
 
         {profiles.isLoading ? (
-          <LoadingState label="Loading users…" className="shadow-none" />
+          <TableSkeleton label="Loading users…" columns={["Name", "Status", "Role and access"]} rows={4} controls />
         ) : profiles.isError ? (
           <ErrorState error={profiles.error} onRetry={() => profiles.refetch()} className="shadow-none" />
         ) : !filtered.length ? (
@@ -321,17 +355,17 @@ export default function AdminUsersPage() {
           <button
             type="button"
             onClick={assign}
-            disabled={!doctorId || !patientId || assigning}
+            disabled={!doctorId || !patientId || assignWrite.isPending}
             className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary-strong px-6 font-medium text-white transition hover:bg-primary disabled:opacity-50"
           >
-            {assigning ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Link2 size={16} aria-hidden />}
+            {assignWrite.isPending ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Link2 size={16} aria-hidden />}
             Assign
           </button>
         </div>
         <InlineError error={assignError} />
 
         {assignments.isLoading ? (
-          <LoadingState label="Loading assignments…" className="shadow-none" />
+          <RowListSkeleton label="Loading assignments…" />
         ) : assignments.isError ? (
           <ErrorState error={assignments.error} onRetry={() => assignments.refetch()} className="shadow-none" />
         ) : !assignments.data?.length ? (
@@ -375,10 +409,7 @@ export default function AdminUsersPage() {
           confirmLabel={dialog.confirmLabel}
           destructive={dialog.destructive}
           successMessage="Saved"
-          onConfirm={async () => {
-            await dialog.run();
-            await refresh();
-          }}
+          onConfirm={dialog.run}
         />
       ) : null}
     </>

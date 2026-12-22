@@ -1,20 +1,29 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { Check, UserCheck, X } from "lucide-react";
 import { useState } from "react";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { EmptyState, ErrorState, LoadingState } from "@/components/shared/query-states";
-import { adminKeys, useAllProfiles } from "@/hooks/use-admin-data";
+import { EmptyState, ErrorState } from "@/components/shared/query-states";
+import { ActionCardGridSkeleton } from "@/components/shared/skeletons";
+import { patchProfile, useAllProfiles, useOptimisticAdminWrite } from "@/hooks/use-admin-data";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/clinical";
 import type { Profile } from "@/types";
 
 export default function AdminApprovalsPage() {
-  const qc = useQueryClient();
   const profiles = useAllProfiles();
   const [pending, setPending] = useState<{ user: Profile; approve: boolean } | null>(null);
+  // The card leaves the list as soon as the admin confirms, and comes back if the API refuses.
+  const decide = useOptimisticAdminWrite(
+    ({ user, approve }: { user: Profile; approve: boolean }) => api.approveDoctor(user.id, approve),
+    ({ user, approve }) => ({
+      profiles: patchProfile(
+        user.id,
+        approve ? { role: "doctor", approved: true, requested_role: null } : { approved: false, requested_role: null },
+      ),
+    }),
+  );
 
   // Approving or rejecting clears requested_role, so this list only holds open requests.
   const requests = (profiles.data ?? []).filter((p) => p.requested_role === "doctor");
@@ -29,7 +38,7 @@ export default function AdminApprovalsPage() {
       </section>
 
       {profiles.isLoading ? (
-        <LoadingState label="Loading requests…" />
+        <ActionCardGridSkeleton label="Loading requests…" />
       ) : profiles.isError ? (
         <ErrorState error={profiles.error} onRetry={() => profiles.refetch()} />
       ) : !requests.length ? (
@@ -85,13 +94,7 @@ export default function AdminApprovalsPage() {
           confirmLabel={pending.approve ? "Approve" : "Reject"}
           destructive={!pending.approve}
           successMessage={pending.approve ? `${pending.user.display_name} approved as a doctor` : "Request rejected"}
-          onConfirm={async () => {
-            await api.approveDoctor(pending.user.id, pending.approve);
-            await Promise.all([
-              qc.invalidateQueries({ queryKey: adminKeys.profiles }),
-              qc.invalidateQueries({ queryKey: ["admin", "audit"] }),
-            ]);
-          }}
+          onConfirm={() => decide.mutateAsync(pending)}
         />
       ) : null}
     </>

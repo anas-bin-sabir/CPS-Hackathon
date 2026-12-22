@@ -323,5 +323,7 @@ export const ur: Messages = {
   "shell.privacyNote": "جب تک آپ تصدیق نہ کریں، آپ کے ڈاکٹر تک کچھ نہیں پہنچتا۔",
   "shell.themeDark": "ڈارک موڈ آن کریں",
   "shell.themeLight": "لائٹ موڈ آن کریں",
+  "demo.notice": "صرف ڈیمو۔ اصل طبی معلومات درج نہ کریں۔",
+  "demo.account": "ڈیمو اکاؤنٹ",
   "common.cancel": "منسوخ کریں",
 };

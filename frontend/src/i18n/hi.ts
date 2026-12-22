@@ -320,5 +320,7 @@ export const hi: Messages = {
   "shell.privacyNote": "जब तक आप पुष्टि न करें, डॉक्टर तक कुछ नहीं पहुंचता।",
   "shell.themeDark": "डार्क मोड चालू करें",
   "shell.themeLight": "लाइट मोड चालू करें",
+  "demo.notice": "सिर्फ़ डेमो। असली मेडिकल जानकारी न डालें।",
+  "demo.account": "डेमो खाता",
   "common.cancel": "रद्द करें",
 };

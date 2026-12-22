@@ -5,6 +5,8 @@ import { apiBaseUrl } from "@/lib/api-url";
 import { getSupabase } from "@/lib/supabase";
 import type {
   AdminStats,
+  ArasaacResult,
+  LabelSource,
   DoctorSummary,
   RedFlag,
   ItemConfirmation,
@@ -198,4 +200,13 @@ export const api = {
     request<void>("/admin/assignments", { method: "DELETE", body: json({ doctor_id, patient_id }) }),
   upsertPictogram: (id: string, body: Record<string, unknown>) =>
     request<unknown>(`/admin/pictograms/${encodeURIComponent(id)}`, { method: "PUT", body: json(body) }),
+  /** ARASAAC search by an English word (proxied and cached by the backend). */
+  searchArasaac: (q: string) =>
+    request<{ results: ArasaacResult[] }>(`/admin/pictograms/arasaac?q=${encodeURIComponent(q)}`),
+  /** Suggested labels for review; nothing is saved. */
+  suggestPictogramLabels: (body: { english: string; languages: string[]; arasaac_id: number | null }) =>
+    request<{ labels: Record<string, string>; sources: Record<string, LabelSource> }>("/admin/pictograms/suggest-labels", {
+      method: "POST",
+      body: json(body),
+    }),
 };

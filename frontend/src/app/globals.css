@@ -141,6 +141,11 @@ html[data-contrast="high"] {
 html[data-contrast="high"] body {
   background: #ffffff;
 }
+/* Tint equals surface in high contrast, so loading placeholders get an outline instead of a fill. */
+html[data-contrast="high"] [data-slot="skeleton"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--line);
+}
 
 /* High contrast in dark mode: pure black surfaces, white text and borders. Without this the
    high-contrast block above forces white and the theme toggle appears to do nothing. */

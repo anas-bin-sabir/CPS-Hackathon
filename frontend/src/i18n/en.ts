@@ -321,6 +321,8 @@ export const en = {
   "shell.privacyNote": "Nothing reaches your doctor until you confirm it.",
   "shell.themeDark": "Switch to dark mode",
   "shell.themeLight": "Switch to light mode",
+  "demo.notice": "Demo only. Don't enter real medical information.",
+  "demo.account": "Demo account",
   "common.cancel": "Cancel",
 } as const;
 

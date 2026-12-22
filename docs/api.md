@@ -203,6 +203,8 @@ The dashboard queue and patient list read directly from Supabase (RLS-limited) a
 **`POST /admin/assignments`** `{ "doctor_id", "patient_id" }`
 **`DELETE /admin/assignments`** `{ "doctor_id", "patient_id" }`
 **`PUT /admin/pictograms/{id}`** `{ "category", "arasaac_id", "labels", "value", "sort_order", "active" }`
+**`GET /admin/pictograms/arasaac?q=sore throat`** Searches ARASAAC's public library by an English word (2–60 characters). Returns `{ results: [{ arasaac_id, keywords, categories, suggested_category }] }`. Cached for an hour.
+**`POST /admin/pictograms/suggest-labels`** `{ "english", "languages": ["ur", ...], "arasaac_id" | null }` Suggested labels for the admin to review; nothing is saved. One Gemini call for all languages, checked for the right script (for example Gurmukhi for Punjabi); missing ones fall back to ARASAAC's keyword where ARASAAC has the language. Returns `{ labels, sources }` with sources `ai`, `arasaac` or `none`. Shares the per-user AI rate limit.
 **`GET /admin/stats?days=30`** Dashboard numbers (`days` 1–365): user counts by role, sign-ups per day, summaries per day (created, shared, reviewed), status totals, input modes, languages, which AI step structured each summary, pain-level counts, active pictograms per category, contact messages and audit actions. Computed by `public.admin_overview()` (service role only) from metadata columns. It returns counts, never summary content or user ids.
 
 All admin writes add an audit entry. Admins read users, assignments, pictograms, and the audit log directly from Supabase (RLS allows it). They can't read summaries.

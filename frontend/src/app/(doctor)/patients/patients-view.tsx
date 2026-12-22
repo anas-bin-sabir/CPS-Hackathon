@@ -4,7 +4,8 @@ import { ChevronRight, Inbox, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FlagBadges, ReviewStatusBadge } from "@/components/doctor/summary-badges";
-import { EmptyState, ErrorState, LoadingState } from "@/components/shared/query-states";
+import { EmptyState, ErrorState } from "@/components/shared/query-states";
+import { PatientGridSkeleton } from "@/components/shared/skeletons";
 import { Input } from "@/components/ui/input";
 import { useAssignedPatients, useSummaryRealtime } from "@/hooks/use-doctor-data";
 import { useNow } from "@/hooks/use-now";
@@ -49,7 +50,7 @@ export default function PatientsPage() {
       </div>
 
       {patients.isLoading || !profile ? (
-        <LoadingState label="Loading patients…" />
+        <PatientGridSkeleton label="Loading patients…" />
       ) : patients.isError ? (
         <ErrorState error={patients.error} onRetry={() => patients.refetch()} />
       ) : !patients.data?.length ? (

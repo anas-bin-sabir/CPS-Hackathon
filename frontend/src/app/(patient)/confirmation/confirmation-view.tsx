@@ -7,7 +7,8 @@ import { useSearchParams } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { use, useEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
-import { EmptyState, errorText, LoadingState } from "@/components/patient/page-states";
+import { EmptyState, errorText } from "@/components/patient/page-states";
+import { PatientSummarySkeleton } from "@/components/shared/skeletons";
 import { fieldLabel, patientValue, SummaryCard } from "@/components/patient/summary-card";
 import { RedFlagSuggestion } from "@/components/patient/red-flag-suggestion";
 import { SummaryLabels } from "@/components/patient/summary-labels";
@@ -51,7 +52,7 @@ export function ConfirmationView() {
           action={t("common.tellUs")}
         />
       ) : isLoading ? (
-        <LoadingState />
+        <PatientSummarySkeleton progress />
       ) : error ? (
         <div role="alert" className="flex flex-col items-start gap-3 rounded-[2rem] bg-surface p-5 shadow-sm">
           <p className="text-ink">{t("common.loadSummaryError")}</p>

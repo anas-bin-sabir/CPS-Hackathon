@@ -55,15 +55,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
+      {/* The "Demo only" notice is shown where it matters (demo accounts, input screens, sign-up,
+          landing page) by DemoNotice, not as a bar on every page. */}
       <body className="min-h-full flex flex-col">
-        <p
-          role="note"
-          lang="en"
-          dir="ltr"
-          className="bg-night px-4 py-2 text-center text-sm font-medium text-white"
-        >
-          Demo only, don&apos;t enter real medical information.
-        </p>
         <Providers>{children}</Providers>
       </body>
     </html>

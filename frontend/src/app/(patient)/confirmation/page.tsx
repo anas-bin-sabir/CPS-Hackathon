@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { LoadingState } from "@/components/patient/page-states";
+import { PatientSummarySkeleton } from "@/components/shared/skeletons";
 import { ConfirmationView } from "./confirmation-view";
 
 // Behind a sign-in check that runs in the browser (RequireRole), so the server never renders this
@@ -8,7 +8,7 @@ export const instant = false;
 
 export default function ConfirmationPage() {
   return (
-    <Suspense fallback={<LoadingState />}>
+    <Suspense fallback={<PatientSummarySkeleton progress page />}>
       <ConfirmationView />
     </Suspense>
   );

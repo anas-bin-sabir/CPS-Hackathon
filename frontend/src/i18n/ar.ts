@@ -320,5 +320,7 @@ export const ar: Messages = {
   "shell.privacyNote": "لا يصل شيء إلى طبيبك حتى تؤكده.",
   "shell.themeDark": "التبديل إلى الوضع الداكن",
   "shell.themeLight": "التبديل إلى الوضع الفاتح",
+  "demo.notice": "للعرض فقط. لا تُدخل معلومات طبية حقيقية.",
+  "demo.account": "حساب تجريبي",
   "common.cancel": "إلغاء",
 };

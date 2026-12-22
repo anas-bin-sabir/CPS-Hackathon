@@ -4,18 +4,23 @@ Every write records an audit entry. audit_log.target_id is a uuid column, so pic
 (text ids) are logged without a target id.
 """
 
+import asyncio
 import logging
 import re
 from datetime import datetime, timezone
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response, status
 from postgrest.exceptions import APIError
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.auth import CurrentUser, require_admin
+from app.auth import CurrentUser, check_role, invalidate_profile, load_profile, require_admin, verified_user_id
+from app.config import get_settings
 from app.db import audit, get_db
+from app.rate_limit import _limit
+from app.services.pictograms import search_arasaac, suggest_labels
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -113,6 +118,7 @@ async def _get_profile(user_id: str) -> dict[str, Any]:
 async def _update_profile(user_id: str, values: dict[str, Any]) -> dict[str, Any]:
     db = await get_db()
     res = await db.table("profiles").update({**values, "updated_at": _now()}).eq("id", user_id).execute()
+    invalidate_profile(user_id)
     if not res.data:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
     return res.data[0]
@@ -167,6 +173,7 @@ async def delete_user(user_id: UUID, admin: CurrentUser = Depends(require_admin)
 
     db = await get_db()
     await db.auth.admin.delete_user(uid)  # profile, summaries and assignments cascade
+    invalidate_profile(uid)
     await audit(admin.id, "user.delete", target_id=uid)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -289,6 +296,60 @@ async def upsert_pictogram(
 
 
 # ---------------------------------------------------------------------------
+# Quick add: ARASAAC search and suggested labels
+# ---------------------------------------------------------------------------
+
+
+class SuggestLabelsBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    english: str = Field(min_length=1, max_length=60)
+    languages: list[str] = Field(default_factory=list, max_length=20)
+    arasaac_id: int | None = Field(default=None, ge=0)
+
+    @field_validator("english")
+    @classmethod
+    def _english(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("English label is required")
+        return v
+
+    @field_validator("languages")
+    @classmethod
+    def _languages(cls, v: list[str]) -> list[str]:
+        for code in v:
+            if not re.fullmatch(LANG_RE, code):
+                raise ValueError(f"Invalid language code: {code}")
+        return v
+
+
+async def admin_ai_limit(request: Request, admin: CurrentUser = Depends(require_admin)) -> CurrentUser:
+    """Label suggestions call Gemini, so they share the per-user AI budget."""
+    s = get_settings()
+    return _limit(request, admin, "", s.rate_limit_per_minute, s.rate_limit_per_day)
+
+
+@router.get("/pictograms/arasaac")
+async def arasaac_search(
+    q: str = Query(min_length=2, max_length=60),
+    _admin: CurrentUser = Depends(require_admin),
+) -> dict:
+    """Search ARASAAC's public library by an English word. Proxied so results are cached."""
+    try:
+        results = await search_arasaac(q.strip())
+    except httpx.HTTPError as e:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "ARASAAC is unreachable, try again") from e
+    return {"results": results}
+
+
+@router.post("/pictograms/suggest-labels")
+async def pictogram_suggest_labels(body: SuggestLabelsBody, _admin: CurrentUser = Depends(admin_ai_limit)) -> dict:
+    """Suggested labels in each language for the admin to review. Nothing is saved here."""
+    labels, sources = await suggest_labels(body.english, body.languages, body.arasaac_id)
+    return {"labels": labels, "sources": sources}
+
+
+# ---------------------------------------------------------------------------
 # Overview stats
 # ---------------------------------------------------------------------------
 
@@ -296,17 +357,25 @@ async def upsert_pictogram(
 @router.get("/stats")
 async def stats(
     days: int = Query(30, ge=1, le=365),
-    _admin: CurrentUser = Depends(require_admin),
+    user_id: str = Depends(verified_user_id),
 ) -> dict:
     """Numbers for the admin dashboard: counts and per-day series only.
 
     Computed by public.admin_overview() in the database, which reads metadata columns only, so no
-    summary content, user id or row id reaches this route.
+    summary content, user id or row id reaches this route. The caller's profile and the numbers are
+    read at the same time (saves one round trip to Supabase); the numbers are only returned after
+    the admin check passes.
     """
     db = await get_db()
-    try:
-        res = await db.rpc("admin_overview", {"p_days": days}).execute()
-    except APIError as e:
-        log.exception("admin_overview failed")
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Dashboard numbers are unavailable") from e
-    return res.data or {}
+    profile, numbers = await asyncio.gather(
+        load_profile(user_id),
+        db.rpc("admin_overview", {"p_days": days}).execute(),
+        return_exceptions=True,
+    )
+    if isinstance(profile, BaseException):
+        raise profile
+    check_role(user_id, profile, "admin")
+    if isinstance(numbers, BaseException):
+        log.error("admin_overview failed type=%s", type(numbers).__name__)
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Dashboard numbers are unavailable")
+    return numbers.data or {}

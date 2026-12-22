@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { LoadingState } from "@/components/shared/query-states";
+import { DetailPageSkeleton } from "@/components/shared/skeletons";
 import { PatientDetail } from "./patient-detail";
 
 // Behind a sign-in check that runs in the browser (RequireRole), so the server never renders this
@@ -10,7 +10,7 @@ export const instant = false;
 // and the static shell shows the fallback.
 export default function PatientDetailPage() {
   return (
-    <Suspense fallback={<LoadingState label="Loading patient…" />}>
+    <Suspense fallback={<DetailPageSkeleton />}>
       <PatientDetail />
     </Suspense>
   );

@@ -4,10 +4,12 @@ import { ChevronRight, MessageSquareText, PanelLeftClose, PanelLeftOpen, ShieldC
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useNavPrefetch } from "@/hooks/use-nav-prefetch";
 import { useT } from "@/i18n";
 import type { MessageKey } from "@/i18n/en";
 import { cn } from "@/lib/utils";
 import { SHELL_SECTIONS, activeItem, isActivePath, type ShellSection } from "./nav-config";
+import { DemoNotice } from "./demo-notice";
 import { ProfileMenu } from "./profile-menu";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -57,6 +59,8 @@ export function AppShell({
   const label = (s: string) => (config.translated ? t(s as MessageKey) : s);
   const collapsed = useSyncExternalStore(subscribe, readCollapsed, () => false);
   const current = activeItem(section, pathname);
+  // Warms each destination's data on hover/focus, and the likely next page once when idle.
+  const prefetch = useNavPrefetch(section);
   const home = config.groups[0].items[0].href;
   // Patients see the group ("Tell your doctor"); doctors and admins see their area ("Doctor").
   const currentGroup = config.groups.find((g) => current && g.items.includes(current));
@@ -116,6 +120,8 @@ export function AppShell({
                       <Link
                         href={href}
                         aria-current={active ? "page" : undefined}
+                        onPointerEnter={() => prefetch(href)}
+                        onFocus={() => prefetch(href)}
                         aria-label={collapsed ? text : undefined}
                         title={collapsed ? text : undefined}
                         className={cn(
@@ -178,6 +184,7 @@ export function AppShell({
 
         {/* Phone and tablet navigation. Each bar hides itself at lg, where the sidebar takes over. */}
         {compactNav}
+        <DemoNotice translate={config.translated} />
         {children}
       </div>
     </div>

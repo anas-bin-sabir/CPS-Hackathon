@@ -22,6 +22,35 @@ log = logging.getLogger(__name__)
 JWT_LEEWAY_SECONDS = 30
 _bearer = HTTPBearer(auto_error=False)
 
+# Short-lived profile cache, per process. Every authenticated request used to read the caller's
+# profile from Supabase first (one network round trip before any real work). Routes that change a
+# profile call invalidate_profile(), so this process sees role, suspension and preference changes
+# at once; another worker process sees them within PROFILE_CACHE_SECONDS.
+PROFILE_CACHE_SECONDS = 10.0
+_PROFILE_CACHE_MAX = 2000
+_profile_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+
+
+def invalidate_profile(user_id: str) -> None:
+    _profile_cache.pop(user_id, None)
+
+
+async def _load_profile(user_id: str) -> dict[str, Any] | None:
+    now = time.monotonic()
+    hit = _profile_cache.get(user_id)
+    if hit and hit[0] > now:
+        return hit[1]
+    db = await get_db()
+    res = await db.table("profiles").select("*").eq("id", user_id).maybe_single().execute()
+    profile = res.data if res else None
+    if profile:
+        if len(_profile_cache) >= _PROFILE_CACHE_MAX:
+            _profile_cache.clear()
+        _profile_cache[user_id] = (now + PROFILE_CACHE_SECONDS, profile)
+    else:
+        _profile_cache.pop(user_id, None)
+    return profile
+
 
 @dataclass
 class CurrentUser:
@@ -170,9 +199,7 @@ async def get_current_user(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Missing bearer token")
     user_id = await _verify_token(creds.credentials)
 
-    db = await get_db()
-    res = await db.table("profiles").select("*").eq("id", user_id).maybe_single().execute()
-    profile = res.data if res else None
+    profile = await _load_profile(user_id)
     if not profile:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "No profile for this user")
     if profile.get("suspended"):
@@ -181,6 +208,31 @@ async def get_current_user(
     user = CurrentUser(id=user_id, profile=profile)
     request.state.user_id = user_id  # used by the rate limiter
     return user
+
+
+async def verified_user_id(creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> str:
+    """Only checks the token. For routes that load the profile themselves, in parallel with other
+    reads; they must then call check_role() before returning anything."""
+    if creds is None or creds.scheme.lower() != "bearer":
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Missing bearer token")
+    return await _verify_token(creds.credentials)
+
+
+async def load_profile(user_id: str) -> dict[str, Any] | None:
+    return await _load_profile(user_id)
+
+
+def check_role(user_id: str, profile: dict[str, Any] | None, *roles: str) -> CurrentUser:
+    """The same checks as get_current_user + require_role, for a profile loaded by the route."""
+    if not profile:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "No profile for this user")
+    if profile.get("suspended"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Account suspended")
+    if profile["role"] not in roles:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Not allowed for this role")
+    if profile["role"] == "doctor" and not profile.get("approved"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Doctor account awaiting approval")
+    return CurrentUser(id=user_id, profile=profile)
 
 
 def require_role(*roles: str):

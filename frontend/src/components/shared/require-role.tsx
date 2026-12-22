@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { homeRouteFor } from "@/lib/home-route";
 import { useProfile } from "@/hooks/use-profile";
+import { AppFrameSkeleton } from "@/components/shared/skeletons";
 import { useT } from "@/i18n";
 import type { Role } from "@/types";
 
@@ -24,11 +25,8 @@ export function RequireRole({ roles, children }: { roles: Role[]; children: Reac
   }, [isLoading, session, profile, roles, router]);
 
   if (isLoading || !profile || !roles.includes(profile.role)) {
-    return (
-      <div role="status" className="flex flex-1 items-center justify-center p-10 text-muted">
-        {t("common.loading")}
-      </div>
-    );
+    // A placeholder of the signed-in frame, so the first paint already looks like the app.
+    return <AppFrameSkeleton label={t("common.loading")} patient={roles.includes("patient")} />;
   }
   if (profile.role === "doctor" && !profile.approved) {
     return (

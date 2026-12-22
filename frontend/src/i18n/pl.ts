@@ -320,5 +320,7 @@ export const pl: Messages = {
   "shell.privacyNote": "Nic nie trafia do lekarza, dopóki tego nie potwierdzisz.",
   "shell.themeDark": "Włącz tryb ciemny",
   "shell.themeLight": "Włącz tryb jasny",
+  "demo.notice": "Tylko wersja demonstracyjna. Nie wpisuj prawdziwych danych medycznych.",
+  "demo.account": "Konto demonstracyjne",
   "common.cancel": "Anuluj",
 };

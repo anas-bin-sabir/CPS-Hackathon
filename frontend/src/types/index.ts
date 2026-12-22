@@ -187,3 +187,14 @@ export type AdminStats = {
   contact_messages_in_period: number;
   audit_actions: { action: string; count: number }[];
 };
+
+/** One ARASAAC search hit (GET /admin/pictograms/arasaac). */
+export type ArasaacResult = {
+  arasaac_id: number;
+  keywords: string[];
+  categories: string[];
+  suggested_category: PictogramCategory;
+};
+
+/** Where a suggested pictogram label came from. */
+export type LabelSource = "admin" | "ai" | "arasaac" | "none";

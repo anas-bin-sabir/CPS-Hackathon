@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { LoadingState } from "@/components/patient/page-states";
+import { PatientSummarySkeleton } from "@/components/shared/skeletons";
 import { SymptomsView } from "./symptoms-view";
 
 // Behind a sign-in check that runs in the browser (RequireRole), so the server never renders this
@@ -8,7 +8,7 @@ export const instant = false;
 
 export default function SymptomsPage() {
   return (
-    <Suspense fallback={<LoadingState />}>
+    <Suspense fallback={<PatientSummarySkeleton page />}>
       <SymptomsView />
     </Suspense>
   );
