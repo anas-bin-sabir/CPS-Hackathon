@@ -27,6 +27,27 @@ type SpeechRecognitionLike = {
 };
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
 
+// Browser speech recognition expects a regional tag; a bare "ur" or "pa" is often not recognised.
+const RECOGNITION_TAGS: Record<string, string> = {
+  en: "en-US",
+  ur: "ur-PK",
+  pa: "pa-Guru-IN",
+  ar: "ar-SA",
+  hi: "hi-IN",
+  bn: "bn-BD",
+  es: "es-ES",
+  fr: "fr-FR",
+  pt: "pt-PT",
+  pl: "pl-PL",
+  so: "so-SO",
+  zh: "zh-CN",
+};
+
+function recognitionLang(language?: string): string {
+  const code = (language || "en").toLowerCase();
+  return RECOGNITION_TAGS[code] ?? code;
+}
+
 function getSpeechRecognition(): SpeechRecognitionCtor | null {
   if (typeof window === "undefined") return null;
   const w = window as unknown as { SpeechRecognition?: SpeechRecognitionCtor; webkitSpeechRecognition?: SpeechRecognitionCtor };
@@ -243,7 +264,7 @@ export function useRecorder({
     if (SR && !isIOS()) {
       try {
         const r = new SR();
-        r.lang = language || "en";
+        r.lang = recognitionLang(language);
         r.continuous = true;
         r.interimResults = true;
         r.onresult = (e) => {

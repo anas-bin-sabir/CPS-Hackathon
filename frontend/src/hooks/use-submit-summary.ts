@@ -26,6 +26,8 @@ function friendlyError(err: unknown): MessageKey {
     if (err.status === 413) return "error.tooLong";
     if (err.status === 429) return "error.tooManyTries";
     if (err.status === 422) return "error.notAccepted";
+    // The API is up but can't reach a service it needs (or is waking up on Render's free plan).
+    if (err.status === 502 || err.status === 503 || err.status === 504) return "error.offline";
   }
   if (err instanceof TypeError) return "error.offline";
   return "error.generic";

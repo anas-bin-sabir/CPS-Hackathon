@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +13,26 @@ class Settings(BaseSettings):
     supabase_url: str = Field(..., description="https://<ref>.supabase.co")
     supabase_publishable_key: str = ""  # used only for the /auth/v1/user token check fallback
     supabase_secret_key: str = Field(..., description="Server-only. Bypasses RLS.")
+
+    @field_validator("supabase_url")
+    @classmethod
+    def _clean_supabase_url(cls, v: str) -> str:
+        """Accept the common ways the URL gets pasted into a hosting dashboard: with quotes or
+        spaces, a trailing slash, an API path such as /rest/v1, or no https://. Any of these
+        otherwise makes every Supabase call fail with a connection error."""
+        v = v.strip().strip("\"'").strip()
+        if v and "://" not in v:
+            v = "https://" + v
+        v = v.rstrip("/")
+        for suffix in ("/rest/v1", "/auth/v1"):
+            if v.endswith(suffix):
+                v = v[: -len(suffix)]
+        return v.rstrip("/")
+
+    @field_validator("supabase_publishable_key", "supabase_secret_key")
+    @classmethod
+    def _clean_key(cls, v: str) -> str:
+        return v.strip().strip("\"'").strip()
 
     # CORS: comma-separated list of allowed frontend origins
     cors_origins: str = "http://localhost:3000"

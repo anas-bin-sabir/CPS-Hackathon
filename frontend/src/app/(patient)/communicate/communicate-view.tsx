@@ -67,13 +67,30 @@ export default function CommunicatePage() {
   // Filled in once the recorder exists; lets transcribe() return the recorder to idle.
   const resetRecorder = useRef<() => void>(() => {});
 
+  // What the browser's own speech recognition heard while recording (Chrome, Edge, Android).
+  // Used when the server can't transcribe, so the patient's words aren't lost.
+  const liveTextRef = useRef("");
+
+  /** Fall back to the browser's live text. Returns false when there is none. */
+  const applyLiveText = useCallback((): boolean => {
+    const live = liveTextRef.current.trim().slice(0, MAX_CHARS);
+    if (!live) return false;
+    setTranscript(live);
+    setSampleTranscript(false);
+    setHeard(null); // only Whisper results teach the vocabulary
+    setSegments([]);
+    setUsedVocabulary(false);
+    setShowTranscript(true);
+    return true;
+  }, []);
+
   const transcribe = useCallback(
     async (blob: Blob) => {
       try {
         const res = await api.transcribe(blob, language);
         const text = res.text.trim().slice(0, MAX_CHARS);
         if (!text) {
-          setSpeechError("communicate.noWords");
+          if (!applyLiveText()) setSpeechError("communicate.noWords");
           return;
         }
         setTranscript(text);
@@ -84,14 +101,17 @@ export default function CommunicatePage() {
         setUsedVocabulary(!!res.used_vocabulary);
         setShowTranscript(true);
       } catch {
-        setSpeechError("communicate.transcribeFailed");
-        sendToTypeBox("communicate.typeWhatYouSaid");
+        if (!applyLiveText()) {
+          setSpeechError("communicate.transcribeFailed");
+          sendToTypeBox("communicate.typeWhatYouSaid");
+        }
       } finally {
         // The clip goes out of scope here and is never kept.
+        liveTextRef.current = "";
         resetRecorder.current();
       }
     },
-    [language, sendToTypeBox],
+    [language, sendToTypeBox, applyLiveText],
   );
 
   const recorder = useRecorder({ language, onAutoStop: transcribe });
@@ -99,6 +119,9 @@ export default function CommunicatePage() {
   useEffect(() => {
     resetRecorder.current = recorder.reset;
   }, [recorder.reset]);
+  useEffect(() => {
+    if (recorder.interim) liveTextRef.current = recorder.interim;
+  }, [recorder.interim]);
 
   async function onSpeak() {
     setSpeechError(null);
@@ -109,6 +132,7 @@ export default function CommunicatePage() {
       return;
     }
     if (recorder.state === "error") recorder.reset();
+    liveTextRef.current = "";
     // If the microphone can't be used, move the patient to the text box.
     const micError = await recorder.start();
     if (micError) sendToTypeBox("communicate.typeHere");

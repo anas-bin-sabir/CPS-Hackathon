@@ -57,6 +57,8 @@ export function errorText(err: unknown): MessageKey {
     if (err.status === 429) return "error.tooManyTries";
     if (err.status === 409) return "error.locked";
     if (err.status === 401) return "error.signInAgain";
+    if (err.status === 503 || err.status === 502 || err.status === 504) return "error.offline";
   }
+  if (err instanceof TypeError) return "error.offline";
   return "error.generic";
 }
