@@ -12,7 +12,7 @@ import { RequireRole } from "@/components/shared/require-role";
 import { useInvalidateProfile, useProfile } from "@/hooks/use-profile";
 import { useT } from "@/i18n";
 import type { MessageKey } from "@/i18n/en";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { NEED_OPTIONS, NOTE_MAX, parseNeeds, serializeNeeds } from "@/lib/communication-needs";
 import { LANGUAGES, RTL_LANGUAGES } from "@/lib/languages";
 import { cn } from "@/lib/utils";
@@ -193,8 +193,13 @@ function OnboardingFormInner({ profile, variant = "onboarding" }: { profile: Pro
         return;
       }
       router.push(preferences.preferred_mode === "pictograms" ? "/pictograms" : "/communicate");
-    } catch {
-      setSaveError("onboarding.saveError");
+    } catch (err) {
+      // Say why it failed: an ended session needs a different action than a bad value or no network.
+      if (err instanceof ApiError && err.status === 401) setSaveError("error.sessionEnded");
+      else if (err instanceof ApiError && err.status === 422) setSaveError("error.notAccepted");
+      else if (err instanceof ApiError && err.status === 429) setSaveError("error.tooManyTries");
+      else if (!(err instanceof ApiError)) setSaveError("error.offline");
+      else setSaveError("onboarding.saveError");
     }
   }
 

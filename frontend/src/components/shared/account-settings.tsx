@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { useInvalidateProfile, useProfile } from "@/hooks/use-profile";
 import { useSignOut } from "@/hooks/use-sign-out";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import type { Profile } from "@/types";
 
 const ROLE_LABEL: Record<Profile["role"], string> = { patient: "Patient", doctor: "Doctor", admin: "Administrator" };
@@ -41,8 +41,14 @@ function AccountSettingsInner({ profile, email }: { profile: Profile; email: str
       await api.updateMe({ display_name: trimmed });
       await invalidateProfile();
       toast.success("Saved");
-    } catch {
-      setError("We couldn't save your name. Please try again.");
+    } catch (err) {
+      setError(
+        err instanceof ApiError && (err.status === 401 || err.status === 422)
+          ? err.message
+          : err instanceof ApiError
+            ? "We couldn't save your name. Please try again."
+            : "Can't reach the server. Check your connection and try again.",
+      );
     } finally {
       setSaving(false);
     }

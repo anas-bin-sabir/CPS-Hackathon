@@ -5,16 +5,20 @@ only thing standing between a request and the data, so every route must use one 
 """
 
 from dataclasses import dataclass
+import logging
 from typing import Any
 
 import httpx
 import jwt
 from fastapi import Depends, HTTPException, Request, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.config import get_settings
 from app.db import get_db
 
+log = logging.getLogger(__name__)
+JWT_LEEWAY_SECONDS = 30
 _bearer = HTTPBearer(auto_error=False)
 _jwks_client: jwt.PyJWKClient | None = None
 
@@ -43,16 +47,24 @@ def _jwks() -> jwt.PyJWKClient:
 
 
 async def _verify_via_auth_server(token: str) -> str:
-    """Fallback for projects still on a shared-secret (HS256) signing key."""
+    """Ask Supabase Auth directly. Used for HS256 projects, and when the signing key isn't in the
+    cached JWKS (keys were rotated) or the JWKS couldn't be fetched."""
     s = get_settings()
-    async with httpx.AsyncClient(timeout=10) as client:
-        r = await client.get(
-            f"{s.supabase_url}/auth/v1/user",
-            headers={"apikey": s.supabase_publishable_key, "Authorization": f"Bearer {token}"},
-        )
-    if r.status_code != 200:
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            r = await client.get(
+                f"{s.supabase_url}/auth/v1/user",
+                headers={"apikey": s.supabase_publishable_key, "Authorization": f"Bearer {token}"},
+            )
+    except httpx.HTTPError:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Sign-in service unreachable, try again")
+    if r.status_code == 200:
+        return r.json()["id"]
+    if r.status_code in (401, 403):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired token")
-    return r.json()["id"]
+    # 429 or 5xx from Supabase: not the user's fault, so don't tell them their session ended.
+    log.warning("auth server verify status=%s", r.status_code)
+    raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Sign-in service busy, try again")
 
 
 async def _verify_token(token: str) -> str:
@@ -66,15 +78,27 @@ async def _verify_token(token: str) -> str:
         return await _verify_via_auth_server(token)
 
     try:
-        key = _jwks().get_signing_key_from_jwt(token)
+        # PyJWKClient fetches over the network synchronously; keep it off the event loop.
+        key = await run_in_threadpool(_jwks().get_signing_key_from_jwt, token)
+    except jwt.PyJWKClientError as e:
+        # Unknown key id (rotated keys) or JWKS fetch failed. Supabase Auth can still decide.
+        log.info("jwks lookup failed type=%s, asking auth server", type(e).__name__)
+        return await _verify_via_auth_server(token)
+
+    try:
         claims = jwt.decode(
             token,
             key.key,
             algorithms=["ES256", "RS256", "EdDSA"],
             audience="authenticated",
             issuer=f"{s.supabase_url}/auth/v1",
+            # Small allowance for clock differences between Supabase, this server and the browser.
+            leeway=JWT_LEEWAY_SECONDS,
         )
-    except jwt.PyJWTError:
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired token")
+    except jwt.PyJWTError as e:
+        log.info("jwt rejected type=%s", type(e).__name__)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired token")
     return claims["sub"]
 

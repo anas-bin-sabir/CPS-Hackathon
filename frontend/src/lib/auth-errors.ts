@@ -19,8 +19,9 @@ export function authErrorMessage(error: AuthError): string {
       // that stay unconfirmed until confirmed in the dashboard (see README, "Running locally").
       return "This account was created before email confirmation was turned off, so it isn't confirmed yet. Use a new email, or tap Try as patient.";
     case "over_request_rate_limit":
+      return "Too many sign-in attempts from this network in the last few minutes. Please wait 5 minutes and try again.";
     case "over_email_send_rate_limit":
-      return "Too many attempts from this network. Please wait a little, or use Try as patient.";
+      return "We've sent the maximum number of emails for now. Use the newest email you already received, or try again in about an hour.";
     case "anonymous_provider_disabled":
       return "Guest sign-in is turned off. Please use email and password.";
     case "same_password":
@@ -29,10 +30,14 @@ export function authErrorMessage(error: AuthError): string {
     case "validation_failed":
       return "Google sign-in isn't available right now. Please use email and password.";
     case "otp_expired":
-      return "That demo sign-in link expired. Please tap Try as doctor again.";
+      return "This link was already used or has expired. Please request a new one.";
+    case "session_not_found":
+    case "refresh_token_not_found":
+    case "refresh_token_already_used":
+      return "Your session ended. Please sign in again.";
     default:
       return error.status === 429
-        ? "Too many attempts from this network. Please wait a little, or use Try as patient."
+        ? "Too many attempts in the last few minutes. Please wait 5 minutes and try again."
         : "Something went wrong. Please try again.";
   }
 }

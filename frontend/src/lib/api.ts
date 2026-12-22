@@ -56,12 +56,54 @@ async function send<T>(path: string, init: RequestInit, token: string | null): P
   return res.status === 204 ? (undefined as T) : res.json();
 }
 
-/** Authenticated call. Throws 401 without a session. */
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** Message for a session that can't be refreshed. Shown instead of the backend's raw token error. */
+export const SESSION_ENDED = "Your session ended. Please sign in again.";
+
+let refreshing: Promise<string | null> | null = null;
+
+/** One refresh at a time, shared by all callers, so parallel 401s don't hit Supabase's refresh limit. */
+function refreshToken(): Promise<string | null> {
+  refreshing ??= getSupabase()
+    .auth.refreshSession()
+    .then(({ data }) => data.session?.access_token ?? null)
+    .catch(() => null)
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+async function currentToken(): Promise<string | null> {
   const { data } = await getSupabase().auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) throw new ApiError(401, "Not signed in");
-  return send<T>(path, init, token);
+  const session = data.session;
+  if (!session) return null;
+  // A token about to expire may be expired by the time the request arrives (sleeping tabs, slow
+  // networks). Refresh it first.
+  const expiresAt = (session.expires_at ?? 0) * 1000;
+  if (expiresAt && expiresAt - Date.now() < 60_000) return (await refreshToken()) ?? session.access_token;
+  return session.access_token;
+}
+
+/**
+ * Authenticated call. If the backend rejects the token (expired while a tab slept, or signed with a
+ * rotated key), refresh the session once and retry before giving up.
+ */
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = await currentToken();
+  if (!token) throw new ApiError(401, SESSION_ENDED);
+  try {
+    return await send<T>(path, init, token);
+  } catch (err) {
+    if (!(err instanceof ApiError) || err.status !== 401) throw err;
+    const fresh = await refreshToken();
+    if (!fresh || fresh === token) throw new ApiError(401, SESSION_ENDED);
+    try {
+      return await send<T>(path, init, fresh);
+    } catch (retryErr) {
+      if (retryErr instanceof ApiError && retryErr.status === 401) throw new ApiError(401, SESSION_ENDED);
+      throw retryErr;
+    }
+  }
 }
 
 /** Call for the few routes that work before sign-in (guest access). Sends no token. */

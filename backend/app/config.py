@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     rate_limit_per_day: int = 150
     structure_rate_limit_per_minute: int = 4
     structure_rate_limit_per_day: int = 40
+    # The per-IP limit is this many times the per-user limit. Judges and the audience usually share
+    # one Wi-Fi network (one IP), so an equal limit would let a few people block everyone else.
+    ip_rate_limit_multiplier: int = 10
     max_audio_bytes: int = 10 * 1024 * 1024
     # Proxies in front of the API that append to X-Forwarded-For (Render adds one). Used for the per-IP limit.
     trusted_proxy_hops: int = 1

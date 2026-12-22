@@ -37,10 +37,15 @@ def _check(key: str, now: float, per_minute: int, per_day: int) -> None:
 
 def _limit(request: Request, user: CurrentUser, scope: str, per_minute: int, per_day: int) -> CurrentUser:
     now = time.time()
-    keys = [f"{scope}user:{user.id}", f"{scope}ip:{_client_ip(request)}"]
-    for k in keys:
-        _check(k, now, per_minute, per_day)
-    for k in keys:
+    m = max(1, get_settings().ip_rate_limit_multiplier)
+    limits = [
+        (f"{scope}user:{user.id}", per_minute, per_day),
+        # Shared networks (venue Wi-Fi) put many people behind one IP, so the IP budget is larger.
+        (f"{scope}ip:{_client_ip(request)}", per_minute * m, per_day * m),
+    ]
+    for k, pm, pd in limits:
+        _check(k, now, pm, pd)
+    for k, _, _ in limits:
         _hits[k].append(now)
     return user
 
