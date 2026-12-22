@@ -18,7 +18,11 @@ _hits: dict[str, deque[float]] = defaultdict(deque)
 def _client_ip(request: Request) -> str:
     fwd = request.headers.get("x-forwarded-for")
     if fwd:
-        return fwd.split(",")[0].strip()
+        # The first entries are written by the client, so anyone could rotate them to dodge the
+        # limit. Count back from the end, past the proxies we trust (TRUSTED_PROXY_HOPS).
+        parts = [p.strip() for p in fwd.split(",") if p.strip()]
+        hops = max(1, get_settings().trusted_proxy_hops)
+        return parts[max(0, len(parts) - hops)]
     return request.client.host if request.client else "unknown"
 
 

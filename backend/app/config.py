@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = 10
     rate_limit_per_day: int = 150
     max_audio_bytes: int = 10 * 1024 * 1024
+    # Proxies in front of the API that append to X-Forwarded-For (Render adds one). Used for the per-IP limit.
+    trusted_proxy_hops: int = 1
 
     @property
     def cors_origin_list(self) -> list[str]:
