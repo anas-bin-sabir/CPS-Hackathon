@@ -34,3 +34,28 @@ def test_limit_returns_429_with_a_friendly_message(client, db, monkeypatch):
     get_settings.cache_clear()
     rl._hits.clear()
     assert codes[:2] == [200, 200] and codes[2:] == [429, 429]
+
+
+def test_structure_has_its_own_smaller_limit(client, db, monkeypatch):
+    import app.rate_limit as rl
+    import app.routers.summaries as summaries
+
+    async def no_ai(*_a, **_k):  # the background AI run is not under test
+        return None
+
+    monkeypatch.setattr(summaries, "run_structuring", no_ai)
+    rl._hits.clear()
+    monkeypatch.setenv("STRUCTURE_RATE_LIMIT_PER_MINUTE", "2")
+    from app.config import get_settings
+
+    get_settings.cache_clear()
+    db.tables["profiles"] = [{"id": "p1", "role": "patient", "suspended": False}]
+    sid = "00000000-0000-0000-0000-0000000000a1"
+    codes = []
+    for _ in range(3):
+        # Reset to draft so only the rate limit can stop the request.
+        db.tables["summaries"] = [{"id": sid, "patient_id": "p1", "status": "draft", "updated_at": "2026-01-01T00:00:00+00:00"}]
+        codes.append(client.post(f"/summaries/{sid}/structure", headers={"Authorization": "Bearer p1"}).status_code)
+    get_settings.cache_clear()
+    rl._hits.clear()
+    assert codes == [202, 202, 429]

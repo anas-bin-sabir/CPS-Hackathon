@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from app.auth import CurrentUser, require_patient
 from app.db import get_db
+from app.rate_limit import structure_rate_limit
 from app.models.summary import LIST_FIELDS, SINGLE_FIELDS, PictogramTap, StructuredSummary, field_keys
 from app.services.red_flags import red_flags
 from app.services.structure import localize_summary, max_pain_from, structure_summary
@@ -397,7 +398,10 @@ async def create_summary(body: SummaryCreate, user: CurrentUser = Depends(requir
 
 @router.post("/{summary_id}/structure", status_code=status.HTTP_202_ACCEPTED)
 async def structure(
-    summary_id: UUID, background: BackgroundTasks, user: CurrentUser = Depends(require_patient)
+    summary_id: UUID,
+    background: BackgroundTasks,
+    user: CurrentUser = Depends(require_patient),
+    _limited: CurrentUser = Depends(structure_rate_limit),
 ) -> dict:
     """Returns at once with status 'processing'. The AI work runs in the background, because an
     idle MedGemma Space can take 30-60 s to start and phones drop long requests."""

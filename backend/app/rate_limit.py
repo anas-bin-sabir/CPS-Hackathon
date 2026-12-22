@@ -26,21 +26,33 @@ def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def _check(key: str, now: float) -> None:
-    s = get_settings()
+def _check(key: str, now: float, per_minute: int, per_day: int) -> None:
     q = _hits[key]
     while q and now - q[0] > 86_400:
         q.popleft()
     last_minute = sum(1 for t in q if now - t < 60)
-    if last_minute >= s.rate_limit_per_minute or len(q) >= s.rate_limit_per_day:
+    if last_minute >= per_minute or len(q) >= per_day:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many requests, try again shortly")
 
 
-async def ai_rate_limit(request: Request, user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
+def _limit(request: Request, user: CurrentUser, scope: str, per_minute: int, per_day: int) -> CurrentUser:
     now = time.time()
-    keys = [f"user:{user.id}", f"ip:{_client_ip(request)}"]
+    keys = [f"{scope}user:{user.id}", f"{scope}ip:{_client_ip(request)}"]
     for k in keys:
-        _check(k, now)
+        _check(k, now, per_minute, per_day)
     for k in keys:
         _hits[k].append(now)
     return user
+
+
+async def ai_rate_limit(request: Request, user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
+    """Transcribe, translate and corrections share one budget."""
+    s = get_settings()
+    return _limit(request, user, "", s.rate_limit_per_minute, s.rate_limit_per_day)
+
+
+async def structure_rate_limit(request: Request, user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
+    """POST /summaries/{id}/structure runs MedGemma or Gemini, the most expensive call, so it has
+    its own, smaller budget. Separate from ai_rate_limit so speaking a few times doesn't block it."""
+    s = get_settings()
+    return _limit(request, user, "structure:", s.structure_rate_limit_per_minute, s.structure_rate_limit_per_day)

@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     ollama_timeout_seconds: float = 15.0
     rate_limit_per_minute: int = 10
     rate_limit_per_day: int = 150
+    structure_rate_limit_per_minute: int = 4
+    structure_rate_limit_per_day: int = 40
     max_audio_bytes: int = 10 * 1024 * 1024
     # Proxies in front of the API that append to X-Forwarded-For (Render adds one). Used for the per-IP limit.
     trusted_proxy_hops: int = 1
