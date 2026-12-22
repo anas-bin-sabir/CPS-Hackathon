@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import admin, ai, demo, doctor, me, summaries
+from app.routers import admin, ai, contact, demo, doctor, me, summaries
 
 settings = get_settings()
 
@@ -28,3 +28,4 @@ app.include_router(summaries.router, prefix="/summaries", tags=["summaries"])
 app.include_router(doctor.router, prefix="/doctor", tags=["doctor"])
 app.include_router(admin.router, prefix="/admin", tags=["admin"])
 app.include_router(demo.router, prefix="/demo", tags=["demo"])
+app.include_router(contact.router, prefix="/contact", tags=["contact"])
