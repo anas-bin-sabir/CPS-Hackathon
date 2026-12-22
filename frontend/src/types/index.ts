@@ -132,7 +132,11 @@ export type AuditEntry = {
 };
 
 /** Doctor view of a summary: never includes the patient's working draft or localized values. */
+export type RedFlag = { id: string; reason: string };
+
 export type DoctorSummary = Omit<Summary, "draft_content" | "localized" | "updated_at"> & {
+  /** Rule-based reasons this summary may need quick attention. Not a diagnosis. */
+  red_flags?: RedFlag[];
   patient: Pick<Profile, "id" | "display_name" | "preferences" | "communication_needs">;
 };
 

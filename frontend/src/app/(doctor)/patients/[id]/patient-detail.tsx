@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, CheckCheck, Ear, Loader2, MessageSquareText } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCheck, Ear, Loader2, MessageSquareText } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { FlagBadges, InputModeIcons, ProvenanceBadge, ReviewStatusBadge } from "@/components/doctor/summary-badges";
@@ -203,6 +203,19 @@ export function PatientDetail() {
                   Shared {formatDateTime(detail.data.shared_at)}
                   {detail.data.confirmed_at ? ` · Confirmed by patient ${formatDateTime(detail.data.confirmed_at)}` : null}
                 </p>
+                {detail.data.red_flags?.length ? (
+                  <div role="note" className="rounded-3xl border-2 border-destructive/40 bg-destructive/5 p-4">
+                    <p className="flex items-center gap-2 font-semibold text-destructive">
+                      <AlertTriangle size={16} aria-hidden /> May need quick attention
+                    </p>
+                    <ul className="mt-1 list-disc ps-5 text-sm text-ink">
+                      {detail.data.red_flags.map((r) => (
+                        <li key={r.id}>{r.reason}</li>
+                      ))}
+                    </ul>
+                    <p className="mt-1 text-xs text-muted">Matched by fixed rules on the patient&apos;s confirmed words. Not a diagnosis.</p>
+                  </div>
+                ) : null}
                 <ReviewAction key={detail.data.id} summary={detail.data} />
               </div>
               <StructuredSummaryCard summary={detail.data} />

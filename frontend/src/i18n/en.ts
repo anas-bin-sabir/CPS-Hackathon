@@ -286,6 +286,22 @@ export const en = {
   "settings.save": "Save settings",
   "settings.saved": "Saved.",
   "nav.settings": "Settings",
+  "flag.title": "This may need quick attention",
+  "flag.note": "From what you told us. You decide: turn on Urgent so your doctor sees it first.",
+  "flag.action": "Mark as urgent",
+  "flag.emergency": "If you feel in danger right now, call your local emergency number.",
+  "flag.self_harm": "You mentioned wanting to die or to hurt yourself",
+  "flag.airway_swelling": "Throat closing or swelling of the tongue or face",
+  "flag.chest_pain_breathless": "Chest pain together with trouble breathing",
+  "flag.chest_pain_spreading": "Chest pain that spreads to the arm, jaw, neck or shoulder",
+  "flag.chest_pain_sweating": "Chest pain with sweating",
+  "flag.breathing_difficulty": "Trouble breathing",
+  "flag.face_weakness_speech": "Face drooping, weakness on one side, or sudden trouble speaking",
+  "flag.fainting": "Fainting or passing out",
+  "flag.heavy_bleeding": "Heavy bleeding or blood in vomit, cough or stool",
+  "flag.seizure": "A seizure or fit",
+  "flag.severe_headache": "A sudden or very bad headache",
+  "flag.severe_pain": "Very strong pain",
 } as const;
 
 export type Messages = { [K in keyof typeof en]: string

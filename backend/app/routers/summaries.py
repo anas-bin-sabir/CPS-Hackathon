@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from app.auth import CurrentUser, require_patient
 from app.db import get_db
 from app.models.summary import LIST_FIELDS, SINGLE_FIELDS, PictogramTap, StructuredSummary, field_keys
+from app.services.red_flags import red_flags
 from app.services.structure import localize_summary, max_pain_from, structure_summary
 from app.services.translate import translate_texts
 
@@ -452,6 +453,14 @@ async def patch_fields(summary_id: UUID, body: FieldsPatch, user: CurrentUser = 
     # If the row was 'confirmed', the database clears confirmed_content and moves it back to
     # awaiting_confirmation, so an edited summary can never look patient-confirmed.
     return await _update_own(summary_id, user.id, values, EDITABLE)
+
+
+@router.get("/{summary_id}/red-flags")
+async def suggest_urgent(summary_id: UUID, user: CurrentUser = Depends(require_patient)) -> dict:
+    """Rules that suggest marking the summary urgent. It only suggests: the patient decides."""
+    row = await _get_own(summary_id, user.id)
+    flags = red_flags(row.get("draft_content"), row.get("max_pain"))
+    return {"flags": [{"id": f.id, "reason": f.reason} for f in flags]}
 
 
 @router.post("/{summary_id}/share")

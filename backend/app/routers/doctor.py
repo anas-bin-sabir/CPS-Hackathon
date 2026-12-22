@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.auth import CurrentUser, require_doctor
 from app.db import audit, get_db
+from app.services.red_flags import red_flags
 
 router = APIRouter()
 
@@ -72,7 +73,9 @@ async def get_summary(summary_id: UUID, user: CurrentUser = Depends(require_doct
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Summary not found")
 
     await audit(user.id, "summary.view", summary_id=str(summary_id), target_id=patient_id)
-    return {**summary, "patient": patient}
+    # Rules over what the patient confirmed. They point the doctor at it; they are not a diagnosis.
+    flags = red_flags(summary.get("confirmed_content"), summary.get("max_pain"))
+    return {**summary, "patient": patient, "red_flags": [{"id": f.id, "reason": f.reason} for f in flags]}
 
 
 @router.post("/summaries/{summary_id}/review")

@@ -8,6 +8,7 @@ import { use, useEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { EmptyState, errorText, LoadingState } from "@/components/patient/page-states";
 import { fieldLabel, patientValue, SummaryCard } from "@/components/patient/summary-card";
+import { RedFlagSuggestion } from "@/components/patient/red-flag-suggestion";
 import { SummaryLabels } from "@/components/patient/summary-labels";
 import { useProfile } from "@/hooks/use-profile";
 import { useSpeak, type SpeechPart } from "@/hooks/use-speak";
@@ -216,6 +217,8 @@ function ConfirmBody({ summary }: { summary: Summary }) {
           );
         })}
       </ul>
+
+      <RedFlagSuggestion summaryId={summary.id} urgent={urgent} onMarkUrgent={() => setUrgent(true)} />
 
       <button
         type="button"

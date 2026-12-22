@@ -4,6 +4,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase";
 import type {
   DoctorSummary,
+  RedFlag,
   ItemConfirmation,
   PictogramTap,
   Preferences,
@@ -116,6 +117,7 @@ export const api = {
   structure: (id: string) => request<Summary>(`/summaries/${id}/structure`, { method: "POST" }),
   editFields: (id: string, body: { edits?: { key: string; value: string }[]; remove?: string[] }) =>
     request<Summary>(`/summaries/${id}/fields`, { method: "PATCH", body: json(body) }),
+  redFlags: (id: string) => request<{ flags: RedFlag[] }>(`/summaries/${id}/red-flags`),
   share: (id: string, body: { item_confirmations: Record<string, ItemConfirmation>; urgent: boolean }) =>
     request<Summary>(`/summaries/${id}/share`, { method: "POST", body: json(body) }),
 
