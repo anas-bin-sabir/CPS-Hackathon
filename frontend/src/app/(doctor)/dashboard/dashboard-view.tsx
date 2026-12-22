@@ -1,7 +1,8 @@
 "use client";
 
-import { AlertTriangle, BellRing, ChevronDown, ChevronRight, Clock, Inbox, Users, X } from "lucide-react";
+import { AlertTriangle, BellRing, ChevronDown, ChevronRight, Clock, Inbox, Users } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { toast } from "sonner";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlagBadges, InputModeIcons, ProvenanceBadge, ReviewStatusBadge } from "@/components/doctor/summary-badges";
@@ -19,7 +20,6 @@ export default function DashboardPage() {
   const queue = useDoctorQueue();
   const now = useNow();
   const [highlighted, setHighlighted] = useState<Set<string>>(new Set());
-  const [toast, setToast] = useState(false);
   const [showReviewed, setShowReviewed] = useState(true);
   const knownIds = useRef<Set<string>>(new Set());
 
@@ -30,7 +30,7 @@ export default function DashboardPage() {
   const onShared = useCallback((id: string) => {
     if (knownIds.current.has(id)) return;
     setHighlighted((prev) => new Set(prev).add(id));
-    setToast(true);
+    toast("New summary shared", { icon: <BellRing size={18} aria-hidden />, id: `shared-${id}` });
     setTimeout(() => {
       setHighlighted((prev) => {
         const next = new Set(prev);
@@ -40,12 +40,6 @@ export default function DashboardPage() {
     }, 15_000);
   }, []);
   useSummaryRealtime(onShared);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(false), 6_000);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   const fresh = useMemo(() => (queue.data ?? []).filter((s) => s.status === "shared"), [queue.data]);
   const reviewed = useMemo(() => (queue.data ?? []).filter((s) => s.status === "reviewed"), [queue.data]);
@@ -88,29 +82,6 @@ export default function DashboardPage() {
           ))}
         </div>
       </section>
-
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
-        <AnimatePresence>
-          {toast ? (
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 16 }}
-              className="pointer-events-auto flex items-center gap-3 rounded-full bg-ink py-2 pl-5 pr-2 text-sm font-medium text-white shadow-lg"
-            >
-              <BellRing size={16} aria-hidden /> New summary shared
-              <button
-                type="button"
-                onClick={() => setToast(false)}
-                className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/15"
-                aria-label="Dismiss notification"
-              >
-                <X size={16} aria-hidden />
-              </button>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-      </div>
 
       <section aria-labelledby="queue-heading" className="flex flex-col gap-3">
         <h2 id="queue-heading" className="text-lg font-semibold text-ink">
