@@ -306,6 +306,20 @@ export const en = {
   "flag.seizure": "A seizure or fit",
   "flag.severe_headache": "A sudden or very bad headache",
   "flag.severe_pain": "Very strong pain",
+  // App shell: sidebar, header and account menu
+  "shell.groupTell": "Tell your doctor",
+  "shell.groupRecords": "Your records",
+  "shell.groupAccount": "Account",
+  "shell.collapse": "Collapse menu",
+  "shell.expand": "Expand menu",
+  "shell.accountMenu": "Account menu",
+  "shell.rolePatient": "Patient",
+  "shell.roleGuest": "Guest",
+  "shell.signOut": "Sign out",
+  "shell.guestTitle": "Sign out of this guest account?",
+  "shell.guestBody": "Guest accounts have no password, so you can't come back to this one. Summaries you already sent stay with your doctor.",
+  "shell.privacyNote": "Nothing reaches your doctor until you confirm it.",
+  "common.cancel": "Cancel",
 } as const;
 
 export type Messages = { [K in keyof typeof en]: string

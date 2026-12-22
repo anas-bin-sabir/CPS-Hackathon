@@ -305,4 +305,18 @@ export const ar: Messages = {
   "flag.seizure": "نوبة تشنج",
   "flag.severe_headache": "صداع مفاجئ أو شديد جدًا",
   "flag.severe_pain": "ألم قوي جدًا",
+  // App shell: sidebar, header and account menu
+  "shell.groupTell": "أخبر طبيبك",
+  "shell.groupRecords": "سجلاتك",
+  "shell.groupAccount": "الحساب",
+  "shell.collapse": "تصغير القائمة",
+  "shell.expand": "توسيع القائمة",
+  "shell.accountMenu": "قائمة الحساب",
+  "shell.rolePatient": "مريض",
+  "shell.roleGuest": "ضيف",
+  "shell.signOut": "تسجيل الخروج",
+  "shell.guestTitle": "تسجيل الخروج من حساب الضيف؟",
+  "shell.guestBody": "حسابات الضيوف ليس لها كلمة مرور، لذلك لا يمكنك العودة إلى هذا الحساب. الملخصات التي أرسلتها تبقى لدى طبيبك.",
+  "shell.privacyNote": "لا يصل شيء إلى طبيبك حتى تؤكده.",
+  "common.cancel": "إلغاء",
 };

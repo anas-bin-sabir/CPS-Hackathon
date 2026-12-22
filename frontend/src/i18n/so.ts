@@ -305,4 +305,18 @@ export const so: Messages = {
   "flag.seizure": "Qallal ama gariir",
   "flag.severe_headache": "Madax xanuun lama filaan ah ama aad u daran",
   "flag.severe_pain": "Xanuun aad u xoog badan",
+  // App shell: sidebar, header and account menu
+  "shell.groupTell": "U sheeg dhakhtarkaaga",
+  "shell.groupRecords": "Diiwaannadaada",
+  "shell.groupAccount": "Akoonka",
+  "shell.collapse": "Yaree liiska",
+  "shell.expand": "Ballaadhi liiska",
+  "shell.accountMenu": "Liiska akoonka",
+  "shell.rolePatient": "Bukaan",
+  "shell.roleGuest": "Marti",
+  "shell.signOut": "Ka bax",
+  "shell.guestTitle": "Ma ka baxaysaa akoonkan martida?",
+  "shell.guestBody": "Akoonnada martida ma laha erey sir ah, markaa dib ugu soo laaban maysid. Warbixinnada aad horay u dirtay waxay la joogayaan dhakhtarkaaga.",
+  "shell.privacyNote": "Waxba ma gaaraan dhakhtarkaaga ilaa aad xaqiijiso.",
+  "common.cancel": "Jooji",
 };

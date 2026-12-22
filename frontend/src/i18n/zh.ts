@@ -305,4 +305,18 @@ export const zh: Messages = {
   "flag.seizure": "抽搐或癫痫发作",
   "flag.severe_headache": "突然头疼或头疼得很厉害",
   "flag.severe_pain": "非常疼",
+  // App shell: sidebar, header and account menu
+  "shell.groupTell": "告诉医生",
+  "shell.groupRecords": "我的记录",
+  "shell.groupAccount": "账户",
+  "shell.collapse": "收起菜单",
+  "shell.expand": "展开菜单",
+  "shell.accountMenu": "账户菜单",
+  "shell.rolePatient": "患者",
+  "shell.roleGuest": "访客",
+  "shell.signOut": "退出登录",
+  "shell.guestTitle": "要退出这个访客账户吗？",
+  "shell.guestBody": "访客账户没有密码，退出后无法再回到这个账户。已经发送的摘要会保留在医生那里。",
+  "shell.privacyNote": "在您确认之前，任何内容都不会发给医生。",
+  "common.cancel": "取消",
 };

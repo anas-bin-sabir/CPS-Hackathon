@@ -305,4 +305,18 @@ export const pl: Messages = {
   "flag.seizure": "Napad drgawek",
   "flag.severe_headache": "Nagły albo bardzo silny ból głowy",
   "flag.severe_pain": "Bardzo silny ból",
+  // App shell: sidebar, header and account menu
+  "shell.groupTell": "Powiedz lekarzowi",
+  "shell.groupRecords": "Twoje zapisy",
+  "shell.groupAccount": "Konto",
+  "shell.collapse": "Zwiń menu",
+  "shell.expand": "Rozwiń menu",
+  "shell.accountMenu": "Menu konta",
+  "shell.rolePatient": "Pacjent",
+  "shell.roleGuest": "Gość",
+  "shell.signOut": "Wyloguj się",
+  "shell.guestTitle": "Wylogować się z konta gościa?",
+  "shell.guestBody": "Konto gościa nie ma hasła, więc nie da się do niego wrócić. Wysłane podsumowania zostaną u lekarza.",
+  "shell.privacyNote": "Nic nie trafia do lekarza, dopóki tego nie potwierdzisz.",
+  "common.cancel": "Anuluj",
 };

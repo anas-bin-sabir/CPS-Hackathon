@@ -305,4 +305,18 @@ export const pa: Messages = {
   "flag.seizure": "ਦੌਰਾ ਪੈਣਾ",
   "flag.severe_headache": "ਅਚਾਨਕ ਜਾਂ ਬਹੁਤ ਤੇਜ਼ ਸਿਰਦਰਦ",
   "flag.severe_pain": "ਬਹੁਤ ਤੇਜ਼ ਦਰਦ",
+  // App shell: sidebar, header and account menu
+  "shell.groupTell": "ਡਾਕਟਰ ਨੂੰ ਦੱਸੋ",
+  "shell.groupRecords": "ਤੁਹਾਡਾ ਰਿਕਾਰਡ",
+  "shell.groupAccount": "ਖਾਤਾ",
+  "shell.collapse": "ਮੀਨੂ ਛੋਟਾ ਕਰੋ",
+  "shell.expand": "ਮੀਨੂ ਵੱਡਾ ਕਰੋ",
+  "shell.accountMenu": "ਖਾਤਾ ਮੀਨੂ",
+  "shell.rolePatient": "ਮਰੀਜ਼",
+  "shell.roleGuest": "ਮਹਿਮਾਨ",
+  "shell.signOut": "ਸਾਈਨ ਆਉਟ",
+  "shell.guestTitle": "ਕੀ ਮਹਿਮਾਨ ਖਾਤੇ ਤੋਂ ਸਾਈਨ ਆਉਟ ਕਰਨਾ ਹੈ?",
+  "shell.guestBody": "ਮਹਿਮਾਨ ਖਾਤੇ ਦਾ ਪਾਸਵਰਡ ਨਹੀਂ ਹੁੰਦਾ, ਇਸ ਲਈ ਤੁਸੀਂ ਇਸ ਵਿੱਚ ਵਾਪਸ ਨਹੀਂ ਆ ਸਕੋਗੇ। ਜੋ ਸਾਰ ਤੁਸੀਂ ਭੇਜ ਚੁੱਕੇ ਹੋ, ਉਹ ਡਾਕਟਰ ਕੋਲ ਰਹਿਣਗੇ।",
+  "shell.privacyNote": "ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਪੁਸ਼ਟੀ ਨਾ ਕਰੋ, ਡਾਕਟਰ ਤੱਕ ਕੁਝ ਨਹੀਂ ਪਹੁੰਚਦਾ।",
+  "common.cancel": "ਰੱਦ ਕਰੋ",
 };

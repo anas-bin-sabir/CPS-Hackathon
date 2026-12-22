@@ -305,4 +305,18 @@ export const fr: Messages = {
   "flag.seizure": "Une crise ou des convulsions",
   "flag.severe_headache": "Un mal de tête soudain ou très fort",
   "flag.severe_pain": "Douleur très forte",
+  // App shell: sidebar, header and account menu
+  "shell.groupTell": "Informer votre médecin",
+  "shell.groupRecords": "Vos dossiers",
+  "shell.groupAccount": "Compte",
+  "shell.collapse": "Réduire le menu",
+  "shell.expand": "Agrandir le menu",
+  "shell.accountMenu": "Menu du compte",
+  "shell.rolePatient": "Patient",
+  "shell.roleGuest": "Invité",
+  "shell.signOut": "Se déconnecter",
+  "shell.guestTitle": "Se déconnecter de ce compte invité ?",
+  "shell.guestBody": "Les comptes invités n'ont pas de mot de passe : vous ne pourrez pas revenir sur celui-ci. Les résumés déjà envoyés restent chez votre médecin.",
+  "shell.privacyNote": "Rien n'arrive à votre médecin tant que vous ne l'avez pas confirmé.",
+  "common.cancel": "Annuler",
 };

@@ -2,6 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +26,8 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   destructive = true,
+  successMessage = "Done",
+  cancelLabel = "Cancel",
   onConfirm,
 }: {
   open: boolean;
@@ -33,6 +36,9 @@ export function ConfirmDialog({
   description: ReactNode;
   confirmLabel: string;
   destructive?: boolean;
+  /** Toast shown after `onConfirm` succeeds. `null` shows none. */
+  successMessage?: string | null;
+  cancelLabel?: string;
   onConfirm: () => Promise<unknown>;
 }) {
   const [pending, setPending] = useState(false);
@@ -43,6 +49,7 @@ export function ConfirmDialog({
     setError(null);
     try {
       await onConfirm();
+      if (successMessage) toast.success(successMessage);
       onOpenChange(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -71,14 +78,14 @@ export function ConfirmDialog({
           </p>
         ) : null}
         <AlertDialogFooter className="-mx-6 -mb-6 rounded-b-[2rem] border-line bg-tint p-4">
-          <AlertDialogCancel className="h-11 rounded-full px-5" disabled={pending}>
-            Cancel
+          <AlertDialogCancel className="h-12 rounded-full px-5" disabled={pending}>
+            {cancelLabel}
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={confirm}
             disabled={pending}
             className={cn(
-              "h-11 rounded-full px-5",
+              "h-12 rounded-full px-5",
               destructive ? "bg-destructive text-white hover:bg-destructive/90" : "bg-primary-strong text-white hover:bg-primary",
             )}
           >

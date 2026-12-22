@@ -308,4 +308,18 @@ export const ur: Messages = {
   "flag.seizure": "دورہ پڑنا",
   "flag.severe_headache": "اچانک یا بہت شدید سر درد",
   "flag.severe_pain": "بہت شدید درد",
+  // App shell: sidebar, header and account menu
+  "shell.groupTell": "ڈاکٹر کو بتائیں",
+  "shell.groupRecords": "آپ کا ریکارڈ",
+  "shell.groupAccount": "اکاؤنٹ",
+  "shell.collapse": "مینو چھوٹا کریں",
+  "shell.expand": "مینو بڑا کریں",
+  "shell.accountMenu": "اکاؤنٹ مینو",
+  "shell.rolePatient": "مریض",
+  "shell.roleGuest": "مہمان",
+  "shell.signOut": "سائن آؤٹ",
+  "shell.guestTitle": "مہمان اکاؤنٹ سے سائن آؤٹ کریں؟",
+  "shell.guestBody": "مہمان اکاؤنٹ کا پاس ورڈ نہیں ہوتا، اس لیے آپ اس میں واپس نہیں آ سکیں گے۔ جو خلاصے آپ بھیج چکے ہیں وہ ڈاکٹر کے پاس رہیں گے۔",
+  "shell.privacyNote": "جب تک آپ تصدیق نہ کریں، آپ کے ڈاکٹر تک کچھ نہیں پہنچتا۔",
+  "common.cancel": "منسوخ کریں",
 };

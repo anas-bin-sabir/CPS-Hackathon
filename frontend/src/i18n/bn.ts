@@ -305,4 +305,18 @@ export const bn: Messages = {
   "flag.seizure": "খিঁচুনি হওয়া",
   "flag.severe_headache": "হঠাৎ বা খুব বেশি মাথাব্যথা",
   "flag.severe_pain": "খুব বেশি ব্যথা",
+  // App shell: sidebar, header and account menu
+  "shell.groupTell": "ডাক্তারকে জানান",
+  "shell.groupRecords": "আপনার রেকর্ড",
+  "shell.groupAccount": "অ্যাকাউন্ট",
+  "shell.collapse": "মেনু ছোট করুন",
+  "shell.expand": "মেনু বড় করুন",
+  "shell.accountMenu": "অ্যাকাউন্ট মেনু",
+  "shell.rolePatient": "রোগী",
+  "shell.roleGuest": "অতিথি",
+  "shell.signOut": "সাইন আউট",
+  "shell.guestTitle": "অতিথি অ্যাকাউন্ট থেকে সাইন আউট করবেন?",
+  "shell.guestBody": "অতিথি অ্যাকাউন্টে পাসওয়ার্ড থাকে না, তাই আপনি এতে আর ফিরতে পারবেন না। যে সারাংশ আপনি পাঠিয়েছেন, তা ডাক্তারের কাছে থাকবে।",
+  "shell.privacyNote": "আপনি নিশ্চিত না করা পর্যন্ত ডাক্তারের কাছে কিছুই যায় না।",
+  "common.cancel": "বাতিল",
 };

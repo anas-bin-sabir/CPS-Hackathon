@@ -110,7 +110,7 @@ export default function PictogramsPage() {
           </Section>
 
           <Section id="pain-heading" title={t("pictograms.howBad")} note={t("pictograms.painNote")}>
-            <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+            <div className="grid grid-cols-6 gap-2">
               {groups.pain.map((p) => {
                 const n = painNumber(p);
                 const Face = painFace(n);
@@ -131,12 +131,12 @@ export default function PictogramsPage() {
                     onClick={() => toggle(p)}
                     style={painColor(n)}
                     className={cn(
-                      "relative flex min-h-20 flex-col items-center justify-center gap-1 rounded-3xl border-2 text-ink transition",
+                      "relative flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 text-ink transition active:scale-95",
                       selected && "ring-4 ring-ink ring-offset-2",
                     )}
                   >
                     {selected && <SelectedBadge />}
-                    <Face size={30} aria-hidden />
+                    <Face size={26} aria-hidden />
                     <span className="text-xl font-bold tabular-nums">{n}</span>
                   </button>
                 );
@@ -159,7 +159,7 @@ export default function PictogramsPage() {
                     aria-pressed={selected}
                     onClick={() => toggle(p)}
                     className={cn(
-                      "inline-flex min-h-14 items-center gap-2 rounded-full border-2 px-5 py-1 text-base font-medium transition",
+                      "inline-flex min-h-14 items-center gap-2 rounded-full border-2 px-5 py-1 text-base font-medium transition active:scale-[0.97]",
                       selected
                         ? "border-ink bg-primary-strong text-white ring-2 ring-ink ring-offset-2"
                         : "border-line bg-tint text-ink hover:bg-line",
@@ -179,9 +179,9 @@ export default function PictogramsPage() {
         </>
       )}
 
-      <div className="fixed inset-x-0 bottom-28 z-30 flex justify-center px-4">
+      <div className="fixed inset-x-0 bottom-28 z-30 flex justify-center px-4 md:bottom-6 lg:start-[var(--sidebar-w)]">
         <div className="flex w-full max-w-md flex-col gap-2 rounded-[2rem] border border-line bg-surface/95 p-3 shadow-lg backdrop-blur">
-          <p aria-live="polite" className="px-2 text-sm text-ink">
+          <p aria-live="polite" className="max-h-16 overflow-y-auto px-2 text-sm text-ink">
             {chosenLabels.length > 0 ? (
               <>
                 <span className="font-semibold">{t("pictograms.youChose")}</span>{" "}
@@ -198,7 +198,7 @@ export default function PictogramsPage() {
             type="button"
             onClick={() => submit()}
             disabled={!canContinue || busy}
-            className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary-strong py-2 text-lg font-medium text-white transition hover:bg-primary disabled:opacity-50"
+            className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary-strong py-2 text-lg font-medium text-white shadow-lg shadow-primary-strong/25 transition hover:bg-primary active:scale-[0.98] disabled:opacity-50"
           >
             {busy ? <Loader2 size={20} className="animate-spin" aria-hidden /> : null}
             {t("common.continue")}
@@ -233,7 +233,7 @@ function TileGrid({
               aria-pressed={selected}
               onClick={() => onToggle(p)}
               className={cn(
-                "relative flex min-h-36 w-full flex-col items-center justify-center gap-2 rounded-3xl border-2 bg-surface p-3 text-center transition",
+                "relative flex min-h-36 w-full flex-col items-center justify-center gap-2 rounded-3xl border-2 bg-surface p-3 text-center transition active:scale-[0.97]",
                 selected ? "border-ink bg-tint ring-4 ring-primary-strong" : "border-line hover:bg-tint",
               )}
             >

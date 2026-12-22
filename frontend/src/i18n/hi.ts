@@ -305,4 +305,18 @@ export const hi: Messages = {
   "flag.seizure": "दौरा पड़ना",
   "flag.severe_headache": "अचानक या बहुत तेज़ सिरदर्द",
   "flag.severe_pain": "बहुत तेज़ दर्द",
+  // App shell: sidebar, header and account menu
+  "shell.groupTell": "डॉक्टर को बताएं",
+  "shell.groupRecords": "आपका रिकॉर्ड",
+  "shell.groupAccount": "खाता",
+  "shell.collapse": "मेन्यू छोटा करें",
+  "shell.expand": "मेन्यू बड़ा करें",
+  "shell.accountMenu": "खाता मेन्यू",
+  "shell.rolePatient": "मरीज़",
+  "shell.roleGuest": "मेहमान",
+  "shell.signOut": "साइन आउट",
+  "shell.guestTitle": "मेहमान खाते से साइन आउट करें?",
+  "shell.guestBody": "मेहमान खाते में पासवर्ड नहीं होता, इसलिए आप इसमें वापस नहीं आ पाएंगे। जो सारांश आप भेज चुके हैं, वे डॉक्टर के पास रहेंगे।",
+  "shell.privacyNote": "जब तक आप पुष्टि न करें, डॉक्टर तक कुछ नहीं पहुंचता।",
+  "common.cancel": "रद्द करें",
 };
