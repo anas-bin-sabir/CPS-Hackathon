@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowRight, BookOpenCheck, Loader2, Mic, RotateCcw, Shapes, Square } from "lucide-react";
+import { ArrowRight, BookOpenCheck, FlaskConical, Keyboard, Loader2, Mic, RotateCcw, Shapes, Square } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { SubmitProgress } from "@/components/patient/submit-progress";
 import { UnsureWords } from "@/components/patient/unsure-words";
 import { useProfile } from "@/hooks/use-profile";
@@ -44,11 +45,24 @@ export default function CommunicatePage() {
   const { submit, step, busy, error: submitError } = useSubmitSummary();
   const [activeSubmit, setActiveSubmit] = useState<"speech" | "text" | null>(null);
 
+  // The patient's own choice of tab. Until they pick one, the tab follows their saved preference.
+  const [pickedTab, setPickedTab] = useState<"speak" | "type" | null>(null);
+  const tab = pickedTab ?? (typedFirst || (!hasSpeechText && !!store.originalText) ? "type" : "speak");
+  const focusTypeBox = useRef(false);
+
   const sendToTypeBox = useCallback((message: MessageKey) => {
     setTypeHint(message);
+    focusTypeBox.current = true;
+    setPickedTab("type");
+  }, []);
+
+  // Wait for the Type tab to be visible before focusing its text box.
+  useEffect(() => {
+    if (tab !== "type" || !focusTypeBox.current) return;
+    focusTypeBox.current = false;
     textBoxRef.current?.focus();
     textBoxRef.current?.scrollIntoView({ block: "center" });
-  }, []);
+  }, [tab, typeHint]);
 
   // Filled in once the recorder exists; lets transcribe() return the recorder to idle.
   const resetRecorder = useRef<() => void>(() => {});
@@ -147,7 +161,7 @@ export default function CommunicatePage() {
       {!showTranscript ? (
         <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-6">
           <div className="relative flex h-36 w-36 shrink-0 items-center justify-center">
-            {recording &&
+            {recording && recorder.level === 0 &&
               (reduceMotion ? (
                 <span aria-hidden className="absolute inset-0 rounded-full ring-8 ring-primary/30" />
               ) : (
@@ -159,6 +173,13 @@ export default function CommunicatePage() {
                   transition={{ duration: 1.4, repeat: Infinity, ease: "easeOut" }}
                 />
               ))}
+            {recording && recorder.level > 0 && !reduceMotion ? (
+              <span
+                aria-hidden
+                className="absolute inset-0 rounded-full bg-primary/30 transition-transform duration-100"
+                style={{ transform: `scale(${0.85 + recorder.level * 0.4})` }}
+              />
+            ) : null}
             <button
               type="button"
               onClick={onSpeak}
@@ -210,12 +231,14 @@ export default function CommunicatePage() {
               {t("communicate.checkWords")}
             </label>
             {sampleTranscript && (
-              <span className="rounded-full bg-tint px-3 py-1 text-sm font-medium text-warning">{t("common.sampleResponse")}</span>
+              <StatusBadge tone="sample" icon={FlaskConical}>
+                {t("common.sampleResponse")}
+              </StatusBadge>
             )}
             {usedVocabulary && !sampleTranscript && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-tint px-3 py-1 text-sm font-medium text-primary-strong">
-                <BookOpenCheck size={16} aria-hidden /> {t("communicate.usedYourWords")}
-              </span>
+              <StatusBadge tone="info" icon={BookOpenCheck}>
+                {t("communicate.usedYourWords")}
+              </StatusBadge>
             )}
           </div>
           <UnsureWords segments={segments} onPick={pickPart} />
@@ -229,7 +252,7 @@ export default function CommunicatePage() {
             onChange={(e) => setTranscript(e.target.value)}
             className="w-full rounded-2xl border border-line bg-surface p-4 text-base text-ink"
           />
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="sticky bottom-24 z-30 flex flex-col gap-3 sm:flex-row md:static">
             <button
               type="button"
               onClick={startOver}
@@ -253,7 +276,7 @@ export default function CommunicatePage() {
   const typeCard = (
     <section aria-labelledby="type-heading" className="rounded-[2rem] bg-surface p-6 shadow-sm">
       <h2 id="type-heading" className="text-xl font-semibold text-ink">
-        <label htmlFor="typed">{typedFirst ? t("communicate.typeIt") : t("communicate.orTypeIt")}</label>
+        <label htmlFor="typed">{t("communicate.typeIt")}</label>
       </h2>
       <p id="typed-note" className="mt-1 text-sm text-muted">
         {t("communicate.typeNote")}
@@ -278,7 +301,7 @@ export default function CommunicatePage() {
           {typed.length} / {MAX_CHARS}
         </span>
       </p>
-      <div className="mt-2">
+      <div className="sticky bottom-24 z-30 mt-2 md:static">
         <ContinueButton
           onClick={() => continueWith("text")}
           busy={busy && activeSubmit === "text"}
@@ -302,17 +325,50 @@ export default function CommunicatePage() {
         <span className="font-bold">{t("communicate.titleB")}</span>
       </h1>
 
-      {typedFirst ? (
-        <>
-          {typeCard}
-          {speechCard}
-        </>
-      ) : (
-        <>
-          {speechCard}
-          {typeCard}
-        </>
-      )}
+      <div
+        role="tablist"
+        aria-label={t("communicate.titleA") + " " + t("communicate.titleB")}
+        className="grid grid-cols-2 gap-1 rounded-full bg-surface p-1.5 shadow-sm ring-1 ring-line"
+        onKeyDown={(e) => {
+          if (busy || recording || transcribing) return;
+          if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+            e.preventDefault();
+            setPickedTab(tab === "speak" ? "type" : "speak");
+          }
+        }}
+      >
+        {(
+          [
+            { id: "speak", label: t("communicate.speak"), icon: Mic },
+            { id: "type", label: t("communicate.typeIt"), icon: Keyboard },
+          ] as const
+        ).map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`tab-${id}`}
+            aria-selected={tab === id}
+            aria-controls={`panel-${id}`}
+            tabIndex={tab === id ? 0 : -1}
+            disabled={(recording || transcribing || busy) && tab !== id}
+            onClick={() => setPickedTab(id)}
+            className={`inline-flex min-h-14 items-center justify-center gap-2 rounded-full px-4 text-lg font-semibold transition disabled:opacity-50 ${
+              tab === id ? "bg-primary-strong text-white shadow-sm" : "text-ink hover:bg-tint"
+            }`}
+          >
+            <Icon size={20} aria-hidden />
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div role="tabpanel" id="panel-speak" aria-labelledby="tab-speak" hidden={tab !== "speak"}>
+        {speechCard}
+      </div>
+      <div role="tabpanel" id="panel-type" aria-labelledby="tab-type" hidden={tab !== "type"}>
+        {typeCard}
+      </div>
 
       <Link
         href="/pictograms"
@@ -347,7 +403,7 @@ function ContinueButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary-strong px-8 py-2 text-lg font-medium text-white transition hover:bg-primary disabled:opacity-50 ${full ? "w-full" : ""}`}
+      className={`inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary-strong px-8 py-2 text-lg font-medium text-white shadow-lg shadow-primary-strong/25 transition hover:bg-primary active:scale-[0.98] disabled:opacity-50 md:shadow-none ${full ? "w-full" : ""}`}
     >
       {busy ? <Loader2 size={20} className="animate-spin" aria-hidden /> : null}
       {t("common.continue")}

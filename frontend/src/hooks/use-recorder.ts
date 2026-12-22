@@ -86,6 +86,9 @@ export function useRecorder({
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<MessageKey | null>(null);
   const [interim, setInterim] = useState("");
+  // Live input volume from 0 to 1, for the on-screen level meter. Stays 0 where metering is skipped.
+  const [level, setLevel] = useState(0);
+  const meterRef = useRef<{ ctx: AudioContext; raf: number } | null>(null);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -99,6 +102,12 @@ export function useRecorder({
   }, [onAutoStop]);
 
   const releaseDevices = useCallback(() => {
+    if (meterRef.current) {
+      cancelAnimationFrame(meterRef.current.raf);
+      meterRef.current.ctx.close().catch(() => {});
+      meterRef.current = null;
+      setLevel(0);
+    }
     if (timerRef.current) clearInterval(timerRef.current);
     timerRef.current = null;
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -191,6 +200,35 @@ export function useRecorder({
     rec.start(1000);
     setState("recording");
 
+    // Volume meter. Skipped on iOS, which shares one audio session with the recorder.
+    if (!isIOS() && typeof AudioContext !== "undefined") {
+      try {
+        const ctx = new AudioContext();
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        ctx.createMediaStreamSource(stream).connect(analyser);
+        const data = new Uint8Array(analyser.fftSize);
+        const meter = { ctx, raf: 0 };
+        let last = 0;
+        const tick = () => {
+          analyser.getByteTimeDomainData(data);
+          let peak = 0;
+          for (const v of data) peak = Math.max(peak, Math.abs(v - 128));
+          // Quiet speech peaks around 0.1 to 0.3, so scale up and clamp.
+          const next = Math.min(1, (peak / 128) * 3);
+          if (Math.abs(next - last) > 0.04) {
+            last = next;
+            setLevel(next);
+          }
+          meter.raf = requestAnimationFrame(tick);
+        };
+        meter.raf = requestAnimationFrame(tick);
+        meterRef.current = meter;
+      } catch {
+        meterRef.current = null;
+      }
+    }
+
     const startedAt = Date.now();
     timerRef.current = setInterval(() => {
       const secs = Math.floor((Date.now() - startedAt) / 1000);
@@ -246,5 +284,5 @@ export function useRecorder({
     [releaseDevices],
   );
 
-  return { state, elapsed, maxSeconds: MAX_SECONDS, error, interim, start, stop, reset };
+  return { state, elapsed, maxSeconds: MAX_SECONDS, error, interim, level, start, stop, reset };
 }
