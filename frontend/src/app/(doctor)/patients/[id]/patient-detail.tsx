@@ -1,0 +1,222 @@
+"use client";
+
+import { ArrowLeft, CheckCheck, Ear, Loader2, MessageSquareText } from "lucide-react";
+import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
+import { FlagBadges, InputModeIcons, ProvenanceBadge, ReviewStatusBadge } from "@/components/doctor/summary-badges";
+import { OriginalInputsCard, StructuredSummaryCard } from "@/components/doctor/summary-detail";
+import { EmptyState, ErrorState, LoadingState } from "@/components/shared/query-states";
+import { useDoctorSummary, useMarkReviewed, usePatientProfile, usePatientSummaries } from "@/hooks/use-doctor-data";
+import { useNow } from "@/hooks/use-now";
+import { ApiError } from "@/lib/api";
+import { formatDateTime, languageName, timeAgo } from "@/lib/clinical";
+import { cn } from "@/lib/utils";
+import type { DoctorSummary, Preferences } from "@/types";
+
+function preferenceNotes(p: Preferences | undefined): string[] {
+  if (!p) return [];
+  const out: string[] = [];
+  if (p.preferred_mode === "pictograms") out.push("Prefers pictograms");
+  if (p.preferred_mode === "speech") out.push("Prefers speaking");
+  if (p.preferred_mode === "text") out.push("Prefers typing");
+  if (p.language) out.push(`Language: ${languageName(p.language)}`);
+  if (p.read_aloud) out.push("Uses read-aloud");
+  if (p.text_size === "large" || p.text_size === "xlarge") out.push("Uses large text");
+  if (p.high_contrast) out.push("Uses high contrast");
+  return out;
+}
+
+/** "Mark as reviewed" for a new summary; "Reviewed at …" once done. */
+function ReviewAction({ summary }: { summary: DoctorSummary }) {
+  const review = useMarkReviewed(summary.id);
+  const reviewed = summary.status === "reviewed";
+  return (
+    <div className="flex flex-col gap-2">
+      <p aria-live="polite" className="text-sm font-medium text-success empty:hidden">
+        {reviewed ? (
+          <span className="inline-flex items-center gap-1.5">
+            <CheckCheck size={16} aria-hidden /> Reviewed at {formatDateTime(summary.reviewed_at)}
+          </span>
+        ) : null}
+      </p>
+      {!reviewed ? (
+        <button
+          type="button"
+          onClick={() => review.mutate()}
+          disabled={review.isPending}
+          className="inline-flex h-12 w-fit items-center gap-2 rounded-full bg-primary-strong px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary active:scale-[0.98] disabled:opacity-60"
+        >
+          {review.isPending ? <Loader2 size={18} className="animate-spin motion-reduce:animate-none" aria-hidden /> : <CheckCheck size={18} aria-hidden />}
+          {review.isPending ? "Saving…" : "Mark as reviewed"}
+        </button>
+      ) : null}
+      {review.isError ? (
+        <p role="alert" className="text-sm font-medium text-warning">
+          {review.error instanceof ApiError && review.error.status === 409
+            ? "This summary changed in the meantime. Please reload."
+            : review.error instanceof TypeError
+              ? "Can't reach the server. Check your connection and try again."
+              : "We couldn't mark it as reviewed. Please try again."}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function PatientDetail() {
+  const { id } = useParams<{ id: string }>();
+  const search = useSearchParams();
+  const now = useNow();
+
+  const profile = usePatientProfile(id);
+  const list = usePatientSummaries(id);
+  const requested = search.get("summary");
+  const selectedId = requested ?? list.data?.[0]?.id ?? null;
+  const detail = useDoctorSummary(selectedId);
+
+  const patient = detail.data?.patient ?? profile.data ?? null;
+  const notes = preferenceNotes(patient?.preferences);
+
+  if (profile.isLoading && list.isLoading) return <LoadingState label="Loading patient…" />;
+  if (profile.isError) return <ErrorState error={profile.error} onRetry={() => profile.refetch()} />;
+  if (!profile.isLoading && !profile.data && !detail.data) {
+    return (
+      <EmptyState title="Patient not found">
+        This patient isn&apos;t assigned to you, or the account no longer exists.{" "}
+        <Link href="/patients" className="font-medium text-primary-strong underline">
+          Back to patients
+        </Link>
+      </EmptyState>
+    );
+  }
+
+  return (
+    <>
+      <Link
+        href="/patients"
+        className="inline-flex h-11 w-fit items-center gap-2 rounded-full bg-surface px-4 text-sm font-medium text-ink shadow-sm transition hover:bg-tint"
+      >
+        <ArrowLeft size={16} aria-hidden /> All patients
+      </Link>
+
+      <section className="flex flex-col gap-2">
+        <h1 className="text-4xl font-light leading-tight tracking-tight text-ink sm:text-5xl">
+          <span className="font-bold">{patient?.display_name ?? "Patient"}</span>
+        </h1>
+      </section>
+
+      <section aria-labelledby="needs-heading" className="rounded-[2rem] bg-primary p-5 text-white shadow-lg sm:p-6">
+        <h2 id="needs-heading" className="flex items-center gap-2 text-lg font-semibold">
+          <Ear size={20} aria-hidden /> Communication needs
+        </h2>
+        {patient?.communication_needs ? (
+          <p dir="auto" className="mt-3 text-2xl font-medium leading-snug">
+            {patient.communication_needs}
+          </p>
+        ) : (
+          <p className="mt-3 text-white/80">The patient hasn&apos;t described any communication needs.</p>
+        )}
+        {notes.length ? (
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {notes.map((n) => (
+              <li key={n} className="rounded-full bg-white/15 px-3 py-1.5 text-sm font-medium">
+                {n}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+
+      <section aria-labelledby="history-heading" className="flex flex-col gap-3">
+        <h2 id="history-heading" className="text-lg font-semibold text-ink">
+          Shared summaries
+        </h2>
+        {list.isLoading ? (
+          <LoadingState label="Loading summaries…" />
+        ) : list.isError ? (
+          <ErrorState error={list.error} onRetry={() => list.refetch()} />
+        ) : !list.data?.length ? (
+          <EmptyState title="No shared summaries yet" icon={<MessageSquareText size={22} aria-hidden />}>
+            The patient hasn&apos;t shared a summary with you.
+          </EmptyState>
+        ) : (
+          <ul className="flex gap-2 overflow-x-auto pb-1" aria-label="Choose a summary">
+            {list.data.map((s) => {
+              const active = s.id === selectedId;
+              return (
+                <li key={s.id} className="shrink-0">
+                  <Link
+                    href={`/patients/${id}?summary=${s.id}`}
+                    replace
+                    scroll={false}
+                    aria-current={active ? "true" : undefined}
+                    className={cn(
+                      "flex min-h-11 w-60 flex-col gap-1 rounded-3xl p-4 text-left shadow-sm transition",
+                      active ? "bg-primary-strong text-white" : "bg-surface text-ink hover:bg-tint",
+                    )}
+                  >
+                    <span className="truncate font-semibold">{s.chief_complaint?.value ?? "Summary"}</span>
+                    <span className={cn("text-sm", active ? "text-white/80" : "text-muted")}>
+                      <time dateTime={s.shared_at ?? undefined} title={formatDateTime(s.shared_at)}>
+                        {timeAgo(s.shared_at, now)}
+                      </time>
+                    </span>
+                    <ReviewStatusBadge
+                      status={s.status}
+                      className={cn("w-fit", active && "bg-white text-ink")}
+                    />
+                    {s.urgent || (s.max_pain ?? 0) >= 7 ? (
+                      <FlagBadges
+                        urgent={s.urgent}
+                        maxPain={s.max_pain}
+                        showLowPain={false}
+                        className={active ? "[&>span]:bg-white [&>span]:text-ink" : undefined}
+                      />
+                    ) : null}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {selectedId ? (
+        detail.isLoading ? (
+          <LoadingState label="Opening summary…" />
+        ) : detail.isError ? (
+          <ErrorState error={detail.error} onRetry={() => detail.refetch()} />
+        ) : detail.data ? (
+          <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+            <section aria-labelledby="summary-heading" className="rounded-[2rem] bg-surface p-5 shadow-sm sm:p-6">
+              <div className="mb-4 flex flex-col gap-3">
+                <h2 id="summary-heading" className="text-2xl font-light text-ink">
+                  Structured <span className="font-bold">summary</span>
+                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ReviewStatusBadge status={detail.data.status} />
+                  <FlagBadges urgent={detail.data.urgent} maxPain={detail.data.max_pain} />
+                  <ProvenanceBadge by={detail.data.structured_by} />
+                  <InputModeIcons modes={detail.data.inputs?.input_modes ?? []} />
+                </div>
+                <p className="text-sm text-muted">
+                  Shared {formatDateTime(detail.data.shared_at)}
+                  {detail.data.confirmed_at ? ` · Confirmed by patient ${formatDateTime(detail.data.confirmed_at)}` : null}
+                </p>
+                <ReviewAction key={detail.data.id} summary={detail.data} />
+              </div>
+              <StructuredSummaryCard summary={detail.data} />
+            </section>
+
+            <section aria-labelledby="inputs-heading" className="h-fit rounded-[2rem] bg-surface p-5 shadow-sm sm:p-6">
+              <h2 id="inputs-heading" className="mb-4 text-2xl font-light text-ink">
+                Original <span className="font-bold">inputs</span>
+              </h2>
+              <OriginalInputsCard summary={detail.data} />
+            </section>
+          </div>
+        ) : null
+      ) : null}
+    </>
+  );
+}
