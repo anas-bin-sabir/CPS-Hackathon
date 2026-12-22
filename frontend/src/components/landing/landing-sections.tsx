@@ -1,5 +1,4 @@
 import {
-  ArrowRight,
   BadgeCheck,
   ChevronDown,
   EarOff,
@@ -18,13 +17,8 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
+import { DemoButtons } from "@/components/landing/demo-buttons";
 import { IconBadge, InfoCard, Section, SectionHeader } from "@/components/landing/section";
-
-const primaryCta =
-  "inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-primary-strong px-7 font-semibold text-white shadow-md shadow-primary-strong/20 transition hover:bg-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const secondaryCta =
-  "inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-surface px-7 font-semibold text-ink ring-1 ring-line transition hover:bg-tint focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /* 1. Hero ------------------------------------------------------------------------------------- */
 
@@ -50,14 +44,8 @@ export function Hero() {
             speaking, typing or tapping pictures, in their own language. It becomes a clear summary that you check
             before your doctor sees it.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/login" className={primaryCta}>
-              Try as patient <ArrowRight size={18} aria-hidden />
-            </Link>
-            <Link href="/login" className={secondaryCta}>
-              <Stethoscope size={18} aria-hidden /> Try as doctor
-            </Link>
-          </div>
+          <DemoButtons className="mt-8" />
+          <p className="mt-3 text-sm text-muted">One tap, no email needed. Demo accounts only.</p>
           <ul className="mt-8 flex flex-wrap gap-2 text-sm font-medium text-ink">
             {["No chat window", "No diagnosis", "You confirm every item"].map((t) => (
               <li

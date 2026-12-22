@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { GuestHeaderButton } from "@/components/landing/demo-buttons";
 import Link from "next/link";
 
 export const NAV = [
@@ -44,12 +44,7 @@ export function SiteHeader() {
           >
             Sign in
           </Link>
-          <Link
-            href="/login"
-            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary-strong px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            Try as guest <ArrowRight size={16} aria-hidden />
-          </Link>
+          <GuestHeaderButton />
         </div>
       </div>
     </header>
