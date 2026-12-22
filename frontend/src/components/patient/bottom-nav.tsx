@@ -7,25 +7,30 @@ import { useT } from "@/i18n";
 import type { MessageKey } from "@/i18n/en";
 import { cn } from "@/lib/utils";
 
-const ITEMS: { href: string; label: MessageKey; icon: LucideIcon }[] = [
+/** Patient destinations, shared by the phone bottom bar and the wide-screen top tabs. */
+export const PATIENT_NAV_ITEMS: { href: string; label: MessageKey; icon: LucideIcon }[] = [
   { href: "/communicate", label: "nav.communicate", icon: MessageSquareText },
   { href: "/pictograms", label: "nav.pictograms", icon: Shapes },
   { href: "/symptoms", label: "nav.summary", icon: ClipboardList },
   { href: "/history", label: "nav.history", icon: History },
 ];
 
-/** Pill-shaped bottom navigation for patient screens. */
+export function isActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Pill-shaped bottom navigation for patient screens on phones. Wider screens use PatientTopNav. */
 export function PatientBottomNav() {
   const pathname = usePathname();
   const t = useT();
   return (
     <nav
       aria-label={t("nav.aria")}
-      className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      className="fixed inset-x-0 bottom-0 z-40 flex md:hidden justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
       <ul className="flex w-full max-w-md items-stretch justify-between gap-1 rounded-full border border-line bg-surface p-1.5 shadow-lg">
-        {ITEMS.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href || pathname.startsWith(`${href}/`);
+        {PATIENT_NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          const active = isActive(pathname, href);
           return (
             <li key={href} className="flex-1">
               <Link
