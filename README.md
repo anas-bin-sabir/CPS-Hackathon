@@ -34,6 +34,7 @@ Pictograms are from [ARASAAC](https://arasaac.org), licensed under CC BY-NC-SA. 
 
 - [create-next-app](https://nextjs.org/docs/app/api-reference/cli/create-next-app): project scaffold.
 - [shadcn/ui](https://ui.shadcn.com): UI component boilerplate.
+- [Sonner](https://sonner.emilkowal.ski): toast notifications (npm package, MIT).
 
 Components copied from component sites (adapted to the TACIT theme):
 
@@ -95,6 +96,7 @@ Browsers read through Supabase under RLS and never write directly. All writes an
 
 ```bash
 cd backend && uv run pytest     # offline, no API calls, no spend
+cd backend && uv run python -m eval.run   # live: 12 cases through the real AI providers, opt in
 ```
 
 The tests check the claims we make: a summary field with no real quote from the patient is dropped, a disease the patient did not name is dropped, the demo finishes with a labeled sample when every AI provider is down, noise is not turned into words, audio is never written to disk, browsers have no write grants, and no secret uses the `NEXT_PUBLIC_` prefix.
