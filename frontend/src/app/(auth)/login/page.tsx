@@ -17,6 +17,7 @@ import { SignInAside } from "@/components/auth/auth-visuals";
 import { GoogleButton } from "@/components/auth/google-button";
 import { DoctorRequestSent } from "@/components/auth/doctor-request-sent";
 import { ExistingSession } from "@/components/auth/existing-session";
+import { RoleChoice } from "@/components/auth/role-choice";
 import { markSignInIntent, useAuthRedirect } from "@/hooks/use-auth-redirect";
 import { useDemoSession } from "@/hooks/use-demo-session";
 import { PasswordInput } from "@/components/auth/password-input";
@@ -94,6 +95,8 @@ function SignInForm() {
       />
     );
   }
+
+  if (auth.needsRole) return <RoleChoice onChoose={auth.chooseRole} />;
 
   if (doctorRequested) return <DoctorRequestSent error={requestError} onContinue={continueHome} />;
 

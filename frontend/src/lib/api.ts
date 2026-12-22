@@ -90,6 +90,20 @@ async function currentToken(): Promise<string | null> {
  * rotated key), refresh the session once and retry before giving up.
  */
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const isRead = !init.method || init.method.toUpperCase() === "GET";
+  try {
+    return await authedRequest<T>(path, init);
+  } catch (err) {
+    // A short network or Supabase blip (503, or fetch failing outright). Reads are safe to repeat,
+    // so try once more before showing an error. Writes are never repeated automatically.
+    const transient = err instanceof TypeError || (err instanceof ApiError && err.status === 503);
+    if (!isRead || !transient) throw err;
+    await new Promise((r) => setTimeout(r, 800));
+    return authedRequest<T>(path, init);
+  }
+}
+
+async function authedRequest<T>(path: string, init: RequestInit): Promise<T> {
   const token = await currentToken();
   if (!token) throw new ApiError(401, SESSION_ENDED);
   try {

@@ -21,6 +21,25 @@ Set `NEXT_PUBLIC_API_URL=http://localhost:8000` in `frontend/.env.local` and mak
 
 To load the starter pictogram library, run `supabase db reset` locally (it applies `supabase/seed.sql`) or paste `supabase/seed.sql` into the SQL editor of the hosted project.
 
+### Demo data
+
+`scripts/seed_demo_data.py` adds made-up people and activity so the dashboards and stats have something to show. It creates:
+
+- 8 doctors with Pakistani names: 5 approved, 1 suspended, 2 waiting for approval;
+- 20 patients, assigned to the approved doctors, and 4 guests;
+- about 60 summaries over the last 30 days, in every status, with matching audit entries;
+- 4 contact messages.
+
+Emails use the reserved `tacit-demo.test` domain, so no email can reach a real inbox. All seeded accounts share one password.
+
+```bash
+cd backend
+SEED_PASSWORD='choose-one' uv run python -m scripts.seed_demo_data   # without SEED_PASSWORD, a random one is printed once
+uv run python -m scripts.seed_demo_data --clean                      # removes every seeded account and its data
+```
+
+The seeded accounts are real accounts in your Supabase project. Run `--clean` before the public demo if you don't want them there.
+
 ## Deploy to Render
 
 `render.yaml` in this folder is a Render Blueprint for a free web service. In the Render dashboard choose **New > Blueprint** and point it at this repo, or create a web service by hand with:

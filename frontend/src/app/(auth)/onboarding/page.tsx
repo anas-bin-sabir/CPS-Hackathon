@@ -1,9 +1,7 @@
-import OnboardingPage from "./onboarding-view";
+import { redirect } from "next/navigation";
 
-// Behind a sign-in check that runs in the browser (RequireRole), so the server never renders this
-// page ahead of time. Opt out of instant-navigation validation; the route still prerenders its shell.
-export const instant = false;
-
+// The first-run questionnaire was removed: patients start on the main screen with default
+// settings and can change them in Settings. Old links and bookmarks still land somewhere useful.
 export default function Page() {
-  return <OnboardingPage />;
+  redirect("/communicate");
 }
