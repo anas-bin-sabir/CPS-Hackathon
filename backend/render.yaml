@@ -40,3 +40,8 @@ services:
         sync: false
       - key: OLLAMA_AUTH_TOKEN
         sync: false
+      # Guest access for judges: "Try as doctor" signs into one shared demo doctor.
+      - key: DEMO_MODE
+        value: "true"
+      - key: DEMO_DOCTOR_EMAIL
+        value: demo-doctor@example.com
