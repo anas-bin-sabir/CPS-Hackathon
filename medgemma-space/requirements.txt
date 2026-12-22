@@ -1,4 +1,8 @@
 transformers>=5.15.0
 accelerate
 torch>=2.8.0
+# MedGemma 2 is multimodal: AutoProcessor also loads its image and video processors, which need these
+# even though TACIT only sends text.
+torchvision
+pillow
 spaces
