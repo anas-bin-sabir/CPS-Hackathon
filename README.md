@@ -1,49 +1,106 @@
+<div align="center">
+
 # TACIT
 
-#### AI-powered accessible patient communication
+### AI-powered accessible patient communication
 
-> **Demo only.** Don't enter real medical information.
+Patients describe how they feel by **speaking, typing or tapping pictograms**.<br>
+TACIT turns that into a clear symptom summary they confirm before their doctor sees it.
 
-## Project description
+**[Open the live demo →](https://medtacit.vercel.app)**
 
-### Problem
+<img src="docs/assets/qr-live-demo.png" alt="QR code linking to https://medtacit.vercel.app" width="160" height="160">
+
+<sub>Scan to open on your phone · No sign-up needed · <b>Demo only: don't enter real medical information</b></sub>
+
+</div>
+
+---
+
+## Contents
+
+- [Screenshots](#screenshots)
+- [The problem](#the-problem)
+- [The solution](#the-solution)
+- [Try it](#try-it)
+- [Setup instructions](#setup-instructions)
+- [Disclosure: AI tools, boilerplate and libraries](#disclosure-ai-tools-boilerplate-and-libraries)
+- [How it works](#how-it-works)
+- [Known limits](#known-limits)
+
+---
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/assets/screenshots/admin-dashboard.png" alt="Admin dashboard with usage counts, a summary activity chart and people by role" width="100%">
+  <br>
+  <sub><b>Admin dashboard.</b> Usage counts and trends only; admins never see what patients wrote.</sub>
+</p>
+
+<table align="center">
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/assets/screenshots/patient-speak.png" alt="Patient screen with a large Speak button and a Type it option" width="240">
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/screenshots/patient-pictograms.png" alt="Pictogram screen with symptom tiles such as fever, nausea, vomiting and dizziness" width="240">
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/screenshots/patient-history.png" alt="Patient history listing summaries and their status" width="240">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Speak or type.</b> The microphone is used only after a tap.</sub></td>
+    <td align="center"><sub><b>Tap pictograms.</b> Body areas, pain level and symptoms.</sub></td>
+    <td align="center"><sub><b>History.</b> Each summary's status, newest first.</sub></td>
+  </tr>
+</table>
+
+---
+
+## The problem
 
 Patients with communication disabilities, speech difficulties, or language barriers often struggle to accurately communicate their symptoms, medical concerns, and healthcare needs to medical professionals. This communication gap can lead to misunderstandings, incomplete symptom reporting, and barriers to accessible healthcare.
 
 One example is **dysarthria**, a motor speech disorder caused by damage to the brain or nerves. It weakens, paralyzes, or disrupts coordination in the muscles used for speaking, while language comprehension stays intact. A person with dysarthria knows exactly what they want to say, but their speech can be slow, slurred, or hard for others, and for standard speech recognition, to understand.
 
-### Solution
+## The solution
 
 **TACIT** is an AI-powered accessible patient communication platform that enables patients to express their medical concerns through speech, text, and visual pictograms. For people with dysarthria, speech is only one option: when talking is tiring or unclear, they can type or tap pictograms instead, and they can correct any transcript before it is used. Using multimodal AI, TACIT transforms these inputs into clear, structured symptom summaries that patients can review and confirm before sharing with healthcare professionals.
 
 By bridging communication gaps between patients and doctors, TACIT aims to make healthcare interactions more inclusive, understandable, and patient-centered.
 
-### What it does
+| | What they can do |
+|---|---|
+| 🧑‍🦽 **Patients** | Speak, type or tap pictograms in 12 languages, including Urdu, Punjabi and Arabic. Check every item of the AI summary, fix or remove anything wrong, then share it. |
+| 🩺 **Doctors** | See a queue of shared summaries from their assigned patients, with urgent and high-pain cases first, and read the patient's own words next to the summary. |
+| 🛡️ **Admins** | Approve doctor accounts, assign patients to doctors, manage the pictogram library and see usage statistics. They can't read summary content. |
 
-- **Patients** describe how they feel by speaking, typing or tapping pictograms, in 12 languages (including Urdu, Punjabi and Arabic). They check every item of the AI summary, fix or remove anything wrong, and only then share it.
-- **Doctors** see a queue of shared summaries from their assigned patients, with urgent and high-pain cases first, and can open the patient's own words next to the summary.
-- **Admins** approve doctor accounts, assign patients to doctors, manage the pictogram library, and see usage statistics. Admins can't read summary content.
+---
 
-## Live demo
+## Try it
 
-**[https://medtacit.vercel.app](https://medtacit.vercel.app)**
-
-<img src="docs/assets/qr-live-demo.png" alt="QR code linking to https://medtacit.vercel.app" width="200" height="200">
-
-Scan the QR code to open the app on your phone. The API runs on Render's free plan, so the first request after a quiet period can take up to a minute while it wakes up.
+**Live demo:** [https://medtacit.vercel.app](https://medtacit.vercel.app)
 
 ### Guest login
 
-No email or password is needed to try the app. On the [sign-in page](https://medtacit.vercel.app/login):
+No email or password is needed. On the [sign-in page](https://medtacit.vercel.app/login):
 
 | Role | How to sign in |
 |---|---|
-| Patient | Tap **Try as patient**. You get a fresh guest patient account. |
-| Doctor | Tap **Try as doctor**. Every guest shares one demo doctor account, which sees the summaries shared by guest patients. |
+| **Patient** | Tap **Try as patient**. You get a fresh guest patient account. |
+| **Doctor** | Tap **Try as doctor**. Every guest shares one demo doctor account, which sees the summaries shared by guest patients. |
 
-To try both sides, open the app as a patient on your phone and as the doctor on a laptop. Share a summary as the patient and it appears in the doctor's queue.
+> [!TIP]
+> To see both sides, open the app as a patient on your phone and as the doctor on a laptop. Share a summary as the patient and it appears in the doctor's queue.
 
 You can also create your own account under **Create an account** with any made-up email address. No confirmation email is sent. Doctor accounts created this way need an admin's approval first.
+
+> [!NOTE]
+> The API runs on Render's free plan, so the first request after a quiet period can take up to a minute while it wakes up.
+
+---
 
 ## Setup instructions
 
@@ -55,30 +112,83 @@ You can also create your own account under **Create an account** with any made-u
 
 ### Running locally
 
-1. Create a free Supabase project. Apply `supabase/migrations/*` and `supabase/seed.sql` (`supabase link` then `supabase db push`, or paste them into the SQL editor). Under Authentication → Sign In / Providers, enable anonymous sign-ins, and under Email turn off **Confirm email** (so sign-up sends no email). Accounts created while it was on stay unconfirmed; confirm them once in the SQL editor: `update auth.users set email_confirmed_at = now() where email_confirmed_at is null and email is not null;`
-   - **Password reset:** under Authentication → URL Configuration, add `http://localhost:3000/reset-password` (and your deployed `/reset-password` URL) to Redirect URLs. Reset links work only once, and email apps that scan links can use them up before the user clicks. To prevent that, under Authentication → Emails → Reset Password, change the link to `<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">Reset password</a>`. The reset page then uses the token only when the user submits a new password. Supabase's built-in mailer sends only a few emails per hour; configure custom SMTP under Authentication → Emails → SMTP Settings for a public demo, then raise the email limit under Authentication → Rate Limits.
-   - **Google sign-in:** create an OAuth client in Google Cloud Console (Web application) with the authorized redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`. Under Authentication → Sign In / Providers → Google, paste the client ID and secret there (Supabase dashboard only, never in this repo). Add `http://localhost:3000/login` and the deployed `/login` URL to Redirect URLs.
-2. Backend: copy `backend/.env.example` to `backend/.env` and fill it in, then see [`backend/README.md`](backend/README.md). Set `DEMO_MODE=true` to enable **Try as doctor**. For MedGemma, set up the Space in [`medgemma-space/README.md`](medgemma-space/README.md); without it, structuring falls back to Gemini.
-3. Frontend: copy `frontend/.env.example` to `frontend/.env.local`, then `cd frontend && pnpm install && pnpm dev`. The app runs at http://localhost:3000.
-4. Make yourself an admin once, in the Supabase SQL editor: `update public.profiles set role = 'admin' where id = '<your user id>';`
-5. Optional: load made-up demo patients, doctors and summaries so the dashboards have data. See "Demo data" in [`backend/README.md`](backend/README.md).
+**1. Supabase**
 
-Keys go only in `backend/.env`, `frontend/.env.local` and the hosting providers' settings, never in the repo. Only the Supabase URL, the publishable key and the API URL use the `NEXT_PUBLIC_` prefix. Set a spending cap in the Groq and Gemini consoles, since the public link can be misused.
+Create a free Supabase project. Apply `supabase/migrations/*` and `supabase/seed.sql` (`supabase link` then `supabase db push`, or paste them into the SQL editor). Then, in the Supabase dashboard:
+
+- Under Authentication → Sign In / Providers, enable anonymous sign-ins.
+- Under Email, turn off **Confirm email**, so sign-up sends no email. Accounts created while it was on stay unconfirmed; confirm them once in the SQL editor:
+  `update auth.users set email_confirmed_at = now() where email_confirmed_at is null and email is not null;`
+
+<details>
+<summary><b>Password reset setup</b></summary>
+
+- Under Authentication → URL Configuration, add `http://localhost:3000/reset-password` (and your deployed `/reset-password` URL) to Redirect URLs.
+- Reset links work only once, and email apps that scan links can use them up before the user clicks. To prevent that, under Authentication → Emails → Reset Password, change the link to `<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">Reset password</a>`. The reset page then uses the token only when the user submits a new password.
+- Supabase's built-in mailer sends only a few emails per hour. For a public demo, configure custom SMTP under Authentication → Emails → SMTP Settings, then raise the email limit under Authentication → Rate Limits.
+
+</details>
+
+<details>
+<summary><b>Google sign-in setup</b></summary>
+
+- In Google Cloud Console, create an OAuth client (Web application) with the authorized redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`.
+- Under Authentication → Sign In / Providers → Google, paste the client ID and secret (Supabase dashboard only, never in this repo).
+- Add `http://localhost:3000/login` and the deployed `/login` URL to Redirect URLs.
+
+</details>
+
+**2. Backend**
+
+```bash
+cd backend
+cp .env.example .env        # fill it in; never commit .env
+uv sync
+uv run uvicorn app.main:app --reload
+```
+
+Set `DEMO_MODE=true` to enable **Try as doctor**. More details are in [`backend/README.md`](backend/README.md). For MedGemma, set up the Space in [`medgemma-space/README.md`](medgemma-space/README.md); without it, structuring falls back to Gemini.
+
+**3. Frontend**
+
+```bash
+cd frontend
+cp .env.example .env.local  # Supabase URL, publishable key, API URL
+pnpm install
+pnpm dev                    # http://localhost:3000
+```
+
+**4. Make yourself an admin** (once, in the Supabase SQL editor):
+
+```sql
+update public.profiles set role = 'admin' where id = '<your user id>';
+```
+
+**5. Optional: demo data.** Load made-up patients, doctors and summaries so the dashboards have data. See "Demo data" in [`backend/README.md`](backend/README.md).
+
+> [!IMPORTANT]
+> Keys go only in `backend/.env`, `frontend/.env.local` and the hosting providers' settings, never in the repo. Only the Supabase URL, the publishable key and the API URL use the `NEXT_PUBLIC_` prefix. Set a spending cap in the Groq and Gemini consoles, since the public link can be misused.
 
 ### Deploying
 
-- **Frontend:** Vercel, with the root directory set to `frontend` and the three `NEXT_PUBLIC_` variables from `frontend/.env.example`.
-- **Backend:** Render, using the Blueprint in `backend/render.yaml`. Enter the secrets in the Render dashboard and add the Vercel URL to `CORS_ORIGINS`.
+| Part | Host | Settings |
+|---|---|---|
+| Frontend | Vercel | Root directory `frontend`, plus the three `NEXT_PUBLIC_` variables from `frontend/.env.example` |
+| Backend | Render | The Blueprint in `backend/render.yaml`. Enter the secrets in the Render dashboard and add the Vercel URL to `CORS_ORIGINS` |
+
+After deploying, `GET /health/supabase` on the API should return `"supabase": "ok"`.
 
 ### Tests
 
 ```bash
-cd backend && uv run pytest     # offline, no API calls, no spend
-cd backend && uv run python -m eval.run   # live: 12 cases through the real AI providers, opt in
+cd backend && uv run pytest                 # offline, no API calls, no spend
+cd backend && uv run python -m eval.run     # live: 12 cases through the real AI providers, opt in
 cd frontend && pnpm exec tsc --noEmit && pnpm lint && pnpm build
 ```
 
 The tests check the claims we make: a summary field with no real quote from the patient is dropped, a disease the patient did not name is dropped, the demo finishes with a labeled sample when every AI provider is down, noise is not turned into words, audio is never written to disk, browsers have no write grants, and no secret uses the `NEXT_PUBLIC_` prefix. GitHub Actions runs the offline tests and the frontend checks on every push (`.github/workflows/ci.yml`).
+
+---
 
 ## Disclosure: AI tools, boilerplate and libraries
 
@@ -90,9 +200,11 @@ The tests check the claims we make: a summary field with no real quote from the 
 
 All calls go through the FastAPI backend; no AI key reaches the browser.
 
-- **Whisper large-v3** via [Groq](https://groq.com): speech to text.
-- **Gemini 3.5 Flash-Lite** (Google): translation between the patient's language and English, and fallback structuring.
-- **MedGemma 2 E4B** (Google, open weights, self-hosted on a Hugging Face ZeroGPU Space): structuring patient input into a clinical summary.
+| Model | Provider | Used for |
+|---|---|---|
+| Whisper large-v3 | [Groq](https://groq.com) | Speech to text |
+| Gemini 3.5 Flash-Lite | Google | Translation between the patient's language and English; fallback structuring |
+| MedGemma 2 E4B | Google (open weights, self-hosted on a Hugging Face ZeroGPU Space) | Structuring patient input into a clinical summary |
 
 ### Boilerplate
 
@@ -106,7 +218,13 @@ Components copied from component sites (adapted to the TACIT theme):
 
 ### Major libraries
 
-Frontend (`frontend/package.json`):
+<table>
+  <tr>
+    <th align="left">Frontend (<code>frontend/package.json</code>)</th>
+    <th align="left">Backend (<code>backend/pyproject.toml</code>)</th>
+  </tr>
+  <tr valign="top">
+    <td>
 
 - [Next.js 16](https://nextjs.org) and [React 19](https://react.dev): app framework
 - [Tailwind CSS 4](https://tailwindcss.com): styling
@@ -120,22 +238,32 @@ Frontend (`frontend/package.json`):
 - [Lucide](https://lucide.dev): icons
 - [Sonner](https://sonner.emilkowal.ski): toast notifications
 
-Backend (`backend/pyproject.toml`):
+</td>
+    <td>
 
 - [FastAPI](https://fastapi.tiangolo.com) and [Uvicorn](https://www.uvicorn.org): API server
 - [supabase-py](https://supabase.com/docs/reference/python): database access with the secret key
 - [PyJWT](https://pyjwt.readthedocs.io): Supabase access token verification
 - [groq](https://pypi.org/project/groq/) and [google-genai](https://pypi.org/project/google-genai/): AI provider clients
-- [httpx](https://www.python-httpx.org), [Pydantic Settings](https://docs.pydantic.dev/latest/concepts/pydantic_settings/): HTTP calls and configuration
+- [httpx](https://www.python-httpx.org): HTTP calls
+- [Pydantic Settings](https://docs.pydantic.dev/latest/concepts/pydantic_settings/): configuration
 - [pytest](https://pytest.org): tests
 
-Services: [Supabase](https://supabase.com) (Postgres, Auth, Realtime), [Vercel](https://vercel.com) (frontend), [Render](https://render.com) (backend), [Hugging Face Spaces](https://huggingface.co/spaces) (MedGemma).
+</td>
+  </tr>
+</table>
+
+**Services:** [Supabase](https://supabase.com) (Postgres, Auth, Realtime), [Vercel](https://vercel.com) (frontend), [Render](https://render.com) (backend), [Hugging Face Spaces](https://huggingface.co/spaces) (MedGemma).
 
 ### Pictograms
 
 Pictograms are from [ARASAAC](https://arasaac.org), licensed under CC BY-NC-SA. Pictographic symbols are the property of the Government of Aragón, created by Sergio Palao for ARASAAC.
 
-## Architecture
+---
+
+## How it works
+
+### Architecture
 
 ```
 Next.js (Vercel) ──reads + live updates──▶ Supabase (Postgres + Auth + Realtime)
@@ -148,7 +276,8 @@ Next.js (Vercel) ──reads + live updates──▶ Supabase (Postgres + Auth +
 
 Browsers read through Supabase under RLS and never write directly. All writes and AI calls go through FastAPI, which verifies the Supabase token and checks role and ownership. Details: [`docs/api.md`](docs/api.md), [`docs/tech_stack.md`](docs/tech_stack.md), [`docs/PRD.md`](docs/PRD.md).
 
-## Folder structure
+<details>
+<summary><b>Folder structure</b></summary>
 
 ```
 ├── frontend/                 Next.js app
@@ -180,8 +309,12 @@ Browsers read through Supabase under RLS and never write directly. All writes an
 ├── supabase/
 │   ├── migrations/           schema, grants, RLS
 │   └── seed.sql              pictogram library
-└── docs/                     PRD, tech stack, API contract, QR code
+└── docs/                     PRD, tech stack, API contract, screenshots, QR code
 ```
+
+</details>
+
+---
 
 ## Known limits
 
