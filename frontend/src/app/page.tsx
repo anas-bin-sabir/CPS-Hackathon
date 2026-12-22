@@ -1,4 +1,5 @@
 import { Mic, Type, Shapes, ShieldCheck, Stethoscope, ArrowRight } from "lucide-react";
+import { HowItWorks } from "@/components/landing/how-it-works";
 import { ToolsCarousel } from "@/components/landing/tools-carousel";
 
 const inputs = [
@@ -90,6 +91,7 @@ export default function Home() {
         </section>
       </div>
 
+      <HowItWorks />
       <ToolsCarousel />
     </main>
   );

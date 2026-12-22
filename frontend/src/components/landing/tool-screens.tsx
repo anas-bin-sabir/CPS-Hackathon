@@ -35,7 +35,7 @@ export const SCREEN_W = 760;
 export const SCREEN_H = 400; // 16:10-ish landscape tablet
 
 /** ARASAAC pictogram (CC BY-NC-SA, Sergio Palao). Plain <img>: tiny, static, external. */
-function Picto({ id, alt, size = 92 }: { id: number; alt: string; size?: number }) {
+export function Picto({ id, alt, size = 92 }: { id: number; alt: string; size?: number }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
@@ -51,7 +51,7 @@ function Picto({ id, alt, size = 92 }: { id: number; alt: string; size?: number 
   );
 }
 
-function ScreenTitle({ light, bold, note }: { light: string; bold: string; note?: string }) {
+export function ScreenTitle({ light, bold, note }: { light: string; bold: string; note?: string }) {
   return (
     <div className="mb-4 flex items-end justify-between gap-4">
       <h3 className="text-[28px] font-light leading-tight tracking-tight text-ink">
