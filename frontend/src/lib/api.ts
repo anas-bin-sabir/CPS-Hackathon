@@ -1,0 +1,141 @@
+"use client";
+
+import type { EmailOtpType } from "@supabase/supabase-js";
+import { getSupabase } from "@/lib/supabase";
+import type {
+  DoctorSummary,
+  ItemConfirmation,
+  PictogramTap,
+  Preferences,
+  Profile,
+  Role,
+  Summary,
+  TranslationBy,
+} from "@/types";
+
+// FastAPI client. Every call sends the user's Supabase access token as a Bearer header.
+// The backend verifies it and checks role and ownership. No AI keys ever reach the browser.
+
+export type TranscriptSegment = { text: string; unsure: boolean };
+export type TranscribeResult = {
+  text: string;
+  language: string | null;
+  source: "groq" | "demo-sample";
+  /** Parts Whisper itself scored as unsure, so the patient can be asked to check them. */
+  segments?: TranscriptSegment[];
+  /** Whether the patient's learned vocabulary was passed to Whisper. */
+  used_vocabulary?: boolean;
+};
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function send<T>(path: string, init: RequestInit, token: string | null): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
+
+  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  if (!res.ok) {
+    let msg = res.statusText;
+    try {
+      const body = await res.json();
+      if (typeof body.detail === "string") msg = body.detail;
+    } catch {}
+    throw new ApiError(res.status, msg);
+  }
+  return res.status === 204 ? (undefined as T) : res.json();
+}
+
+/** Authenticated call. Throws 401 without a session. */
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const { data } = await getSupabase().auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new ApiError(401, "Not signed in");
+  return send<T>(path, init, token);
+}
+
+/** Call for the few routes that work before sign-in (guest access). Sends no token. */
+function publicRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return send<T>(path, init, null);
+}
+
+const json = (body: unknown) => JSON.stringify(body);
+
+export const api = {
+  // Demo (no sign-in needed): one-time token for the shared demo doctor.
+  demoDoctorSession: () =>
+    publicRequest<{ token_hash: string; type: EmailOtpType }>("/demo/doctor-session", { method: "POST" }),
+
+  // AI
+  transcribe(audio: Blob, language?: string) {
+    const fd = new FormData();
+    // Safari records audio/mp4; the extension must match so the server-side decoder accepts it.
+    const ext = audio.type.includes("mp4") ? "mp4" : audio.type.includes("ogg") ? "ogg" : "webm";
+    fd.append("audio", audio, `speech.${ext}`);
+    if (language) fd.append("language", language);
+    return request<TranscribeResult>("/ai/transcribe", { method: "POST", body: fd });
+  },
+  /** The patient fixed the transcript: teach TACIT their words for next time. */
+  learnCorrection(language: string, heard: string, said: string) {
+    return request<{ learned: number }>("/ai/corrections", {
+      method: "POST",
+      body: json({ language, heard, said }),
+    });
+  },
+  translate(texts: string[], source_language: string, target_language: string) {
+    return request<{ texts: string[]; translation_by: TranslationBy }>("/ai/translate", {
+      method: "POST",
+      body: json({ texts, source_language, target_language }),
+    });
+  },
+
+  // Me
+  me: () => request<Profile>("/me"),
+  updateMe: (body: { display_name?: string; preferences?: Preferences; communication_needs?: string }) =>
+    request<Profile>("/me", { method: "PATCH", body: json(body) }),
+  requestDoctor: () => request<Profile>("/me/request-doctor", { method: "POST" }),
+
+  // Summaries
+  createSummary: (body: {
+    patient_language: string;
+    original_text?: string | null;
+    translated_text?: string | null;
+    input_modes: string[];
+    pictograms: PictogramTap[];
+  }) => request<Summary>("/summaries", { method: "POST", body: json(body) }),
+  /** 202: returns the row in `processing` at once; the AI runs in the background. */
+  structure: (id: string) => request<Summary>(`/summaries/${id}/structure`, { method: "POST" }),
+  editFields: (id: string, body: { edits?: { key: string; value: string }[]; remove?: string[] }) =>
+    request<Summary>(`/summaries/${id}/fields`, { method: "PATCH", body: json(body) }),
+  share: (id: string, body: { item_confirmations: Record<string, ItemConfirmation>; urgent: boolean }) =>
+    request<Summary>(`/summaries/${id}/share`, { method: "POST", body: json(body) }),
+
+  // Doctor
+  doctorSummary: (id: string) => request<DoctorSummary>(`/doctor/summaries/${id}`),
+  /** shared -> reviewed. Returns the row without the patient-only columns (no `patient`). */
+  markReviewed: (id: string) =>
+    request<Omit<DoctorSummary, "patient">>(`/doctor/summaries/${id}/review`, { method: "POST" }),
+
+  // Admin
+  setRole: (id: string, role: Role) => request<Profile>(`/admin/users/${id}/role`, { method: "POST", body: json({ role }) }),
+  suspend: (id: string, suspended: boolean) =>
+    request<Profile>(`/admin/users/${id}/suspend`, { method: "POST", body: json({ suspended }) }),
+  deleteUser: (id: string) => request<void>(`/admin/users/${id}`, { method: "DELETE" }),
+  approveDoctor: (id: string, approved: boolean) =>
+    request<Profile>(`/admin/doctors/${id}/approve`, { method: "POST", body: json({ approved }) }),
+  assign: (doctor_id: string, patient_id: string) =>
+    request<void>("/admin/assignments", { method: "POST", body: json({ doctor_id, patient_id }) }),
+  unassign: (doctor_id: string, patient_id: string) =>
+    request<void>("/admin/assignments", { method: "DELETE", body: json({ doctor_id, patient_id }) }),
+  upsertPictogram: (id: string, body: Record<string, unknown>) =>
+    request<unknown>(`/admin/pictograms/${encodeURIComponent(id)}`, { method: "PUT", body: json(body) }),
+};
