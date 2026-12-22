@@ -4,6 +4,7 @@
 can't be found in what the patient actually said or tapped, is dropped.
 """
 
+import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field as PField
@@ -40,6 +41,53 @@ def _norm(s: str) -> str:
     return " ".join(s.lower().split())
 
 
+# Disease names. A field value may contain one only if the patient said it themselves, because the
+# product never diagnoses. The prompt asks the model not to; this check enforces it.
+DIAGNOSIS_TERMS = (
+    "heart attack", "myocardial", "infarction", "angina", "cardiac arrest", "heart failure",
+    "pneumonia", "bronchitis", "asthma", "copd", "tuberculosis", "pulmonary embolism",
+    "stroke", "aneurysm", "migraine", "meningitis", "epilepsy", "seizure disorder",
+    "diabetes", "cancer", "tumor", "tumour", "leukemia", "covid", "influenza", "sepsis",
+    "appendicitis", "gastritis", "ulcer", "hepatitis", "arthritis", "fracture",
+    "anxiety disorder", "depression", "panic attack", "infection", "diagnosis", "disease", "syndrome",
+)
+_STOPWORDS = frozenset(
+    "the and for with from that this have has had was were are been into onto out off over under "
+    "very more most some any when while since after before about than then also not but you your "
+    "his her its our their they them what which who how can could would should".split()
+)
+_WORD = re.compile(r"[a-z0-9]+")
+
+
+def _stems(text: str) -> set[str]:
+    return {w[:4] for w in _WORD.findall(_norm(text)) if len(w) >= 3 and w not in _STOPWORDS}
+
+
+def _mostly_latin(text: str) -> bool:
+    letters = [c for c in text if c.isalpha()]
+    return bool(letters) and sum(c.isascii() for c in letters) / len(letters) > 0.8
+
+
+def _value_ok(f: dict[str, Any], texts: list[str]) -> bool:
+    """The value must say what the evidence says, and must not name a disease the patient didn't."""
+    value = _norm(f.get("value") or "")
+    said = _norm(" ".join(texts) + " " + (f.get("evidence") or ""))
+    for term in DIAGNOSIS_TERMS:
+        if term in value and term not in said:
+            return False
+    ev = f.get("evidence") or ""
+    if not _mostly_latin(ev):
+        return True  # can't compare an English value with non-English evidence
+    value_stems = _stems(value)
+    if not value_stems:
+        return True
+    evidence_stems = _stems(ev)
+    # Numbers like "7/10" come from the patient's pain tap or edit, not from words.
+    if not any(c.isalpha() for c in value):
+        return True
+    return bool(value_stems & evidence_stems) or bool(value_stems & _stems(" ".join(texts)))
+
+
 def _evidence_ok(f: dict[str, Any], texts: list[str], tapped: set[str]) -> bool:
     ev = (f.get("evidence") or "").strip()
     if not ev or not (f.get("value") or "").strip():
@@ -49,7 +97,7 @@ def _evidence_ok(f: dict[str, Any], texts: list[str], tapped: set[str]) -> bool:
     if ev.startswith("pictogram:"):
         return ev in tapped
     needle = _norm(ev)
-    return any(needle in _norm(t) for t in texts if t)
+    return any(needle in _norm(t) for t in texts if t) and _value_ok(f, texts)
 
 
 def clean_summary(
