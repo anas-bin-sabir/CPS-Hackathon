@@ -1,12 +1,11 @@
 import { AlertTriangle, Bot, CheckCheck, FlaskConical, Gauge, Inbox, Keyboard, Mic, Shapes } from "lucide-react";
 import { formatDateTime, structuredByLabel } from "@/lib/clinical";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/lib/utils";
 import type { InputMode, StructuredBy, SummaryStatus } from "@/types";
 
 /** Default "high pain" threshold, matching the generated `flagged` column. */
 export const HIGH_PAIN = 7;
-
-const pill = "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold";
 
 /** Urgent and pain badges. Always icon + text, never color alone. */
 export function FlagBadges({
@@ -25,14 +24,14 @@ export function FlagBadges({
   return (
     <span className={cn("flex flex-wrap gap-1.5", className)}>
       {urgent ? (
-        <span className={cn(pill, "bg-destructive/10 text-destructive")}>
-          <AlertTriangle size={13} aria-hidden /> Urgent
-        </span>
+        <StatusBadge tone="urgent" icon={AlertTriangle}>
+          Urgent
+        </StatusBadge>
       ) : null}
       {maxPain !== null && (highPain || showLowPain) ? (
-        <span className={cn(pill, highPain ? "bg-warning/10 text-warning" : "bg-tint text-muted")}>
-          <Gauge size={13} aria-hidden /> Pain {maxPain}/10
-        </span>
+        <StatusBadge tone={highPain ? "warning" : "neutral"} icon={Gauge}>
+          Pain {maxPain}/10
+        </StatusBadge>
       ) : null}
     </span>
   );
@@ -50,16 +49,16 @@ export function ReviewStatusBadge({
 }) {
   if (status === "reviewed") {
     return (
-      <span className={cn(pill, "bg-success/10 text-success", className)}>
-        <CheckCheck size={13} aria-hidden /> Reviewed{reviewedAt ? ` ${formatDateTime(reviewedAt)}` : ""}
-      </span>
+      <StatusBadge tone="success" icon={CheckCheck} className={className}>
+        Reviewed{reviewedAt ? ` ${formatDateTime(reviewedAt)}` : ""}
+      </StatusBadge>
     );
   }
   if (status === "shared") {
     return (
-      <span className={cn(pill, "bg-primary/10 text-primary-strong", className)}>
-        <Inbox size={13} aria-hidden /> New
-      </span>
+      <StatusBadge tone="info" icon={Inbox} className={className}>
+        New
+      </StatusBadge>
     );
   }
   return null;
@@ -80,16 +79,11 @@ export function ProvenanceBadge({
   const isMedGemma = by === "medgemma-space" || by === "medgemma-ollama";
   if (quiet && isMedGemma) return null;
   const Icon = by === "demo-sample" ? FlaskConical : by === "pictograms-only" ? Shapes : Bot;
+  const tone = by === "demo-sample" ? "sample" : by === "gemini-fallback" ? "info" : "neutral";
   return (
-    <span
-      className={cn(
-        pill,
-        by === "demo-sample" ? "bg-warning/10 text-warning" : by === "gemini-fallback" ? "bg-tint text-primary-strong" : "bg-tint text-muted",
-        className,
-      )}
-    >
-      <Icon size={13} aria-hidden /> {label}
-    </span>
+    <StatusBadge tone={tone} icon={Icon} className={className}>
+      {label}
+    </StatusBadge>
   );
 }
 

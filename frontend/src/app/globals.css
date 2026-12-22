@@ -34,6 +34,9 @@
   --tint: #eef3fd;
   --success: #12805c;
   --warning: #b54708;
+  --urgent: #d92d20;
+  --info: #1565f0;
+  --sample: #7a3e9d;
 
   --base-font-size: 16px;
 }
@@ -95,6 +98,9 @@ html {
   --color-tint: var(--tint);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-urgent: var(--urgent);
+  --color-info: var(--info);
+  --color-sample: var(--sample);
 
   --radius-sm: calc(var(--radius) - 0.75rem);
   --radius-md: calc(var(--radius) - 0.5rem);
