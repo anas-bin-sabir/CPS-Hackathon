@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowRight, Info } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
 import Link from "next/link";
 import type { ComponentType } from "react";
+import { Section, SectionHeader } from "@/components/landing/section";
 import { FluidTabletFrame } from "@/components/landing/tablet-frame";
 import {
   CheckInScreen,
@@ -92,30 +93,17 @@ function StepCard({ index, step, last }: { index: number; step: Step; last: bool
 
 export function HowItWorks() {
   return (
-    <section
-      aria-labelledby="how-heading"
-      className="relative w-full bg-[linear-gradient(180deg,#eef3fd_0%,#e9ebfb_50%,#eef3fd_100%)] py-16 sm:py-24 [html[data-contrast=high]_&]:bg-background"
-    >
-      <div className="mx-auto max-w-2xl px-6 text-center">
-        <p
-          role="note"
-          className="mx-auto mb-6 inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 text-sm font-medium text-ink"
-        >
-          <Info size={16} className="text-primary-strong" aria-hidden />
-          Demo only, don&apos;t enter real medical information.
-        </p>
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary-strong">TACIT workflow</p>
-        <h2 id="how-heading" className="mt-3 text-4xl font-light leading-tight tracking-tight text-ink sm:text-5xl">
-          How it <span className="font-bold">works</span>
-        </h2>
-        <p className="mx-auto mt-4 max-w-xl text-balance text-lg text-muted">
-          You describe how you feel, your way, and TACIT turns it into a clear summary. No chat and no diagnosis: you
-          check every item before your doctor sees it.
-        </p>
-      </div>
+    <Section id="how" tone="tint" labelledBy="how-heading">
+      <SectionHeader
+        id="how-heading"
+        eyebrow="TACIT workflow"
+        light="How it"
+        bold="works"
+        subtitle="You describe how you feel, your way, and TACIT turns it into a clear summary. No chat and no diagnosis: you check every item before your doctor sees it."
+      />
 
       <MotionConfig reducedMotion="user">
-        <ol className="relative mx-auto mt-14 max-w-6xl px-6">
+        <ol className="relative mx-auto mt-12 max-w-6xl px-6">
           {/* the spine: centred on desktop, hidden on mobile */}
           <span
             aria-hidden
@@ -164,6 +152,6 @@ export function HowItWorks() {
           })}
         </ol>
       </MotionConfig>
-    </section>
+    </Section>
   );
 }

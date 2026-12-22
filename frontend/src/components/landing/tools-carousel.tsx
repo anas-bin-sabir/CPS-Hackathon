@@ -11,6 +11,7 @@ import {
   SettingsScreen,
   WhiteboardScreen,
 } from "@/components/landing/tool-screens";
+import { Section, SectionHeader } from "@/components/landing/section";
 import { TabletFrame } from "@/components/landing/tablet-frame";
 import { cn } from "@/lib/utils";
 
@@ -156,25 +157,20 @@ export function ToolsCarousel() {
   const smooth = animate && !reduceMotion;
 
   return (
-    <section
-      aria-labelledby="tools-heading"
-      className="relative w-full overflow-hidden bg-[linear-gradient(180deg,#eef3fd_0%,#e7e8fb_55%,#eef3fd_100%)] py-16 sm:py-20 [html[data-contrast=high]_&]:bg-background"
-    >
-      <div className="mx-auto max-w-2xl px-6 text-center">
-        <h2 id="tools-heading" className="text-4xl font-light leading-tight tracking-tight text-ink sm:text-5xl">
-          What else is <span className="font-bold">included?</span>
-        </h2>
-        <p className="mt-3 text-lg text-muted">
-          Simple tools for people who find words hard, and a clear view for their doctor. These are previews; TACIT
-          never diagnoses or gives medical advice.
-        </p>
-      </div>
+    <Section id="tools" tone="plain" labelledBy="tools-heading" className="overflow-hidden">
+      <SectionHeader
+        id="tools-heading"
+        eyebrow="Tools and views"
+        light="What else is"
+        bold="included?"
+        subtitle="Simple tools for people who find words hard, and a clear view for their doctor. Previews only: TACIT never diagnoses or gives medical advice."
+      />
 
       <div
         role="region"
         aria-roledescription="carousel"
         aria-label="TACIT tools and views"
-        className="mt-10"
+        className="mt-12"
         onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
         onPointerLeave={() => setHovered(false)}
         onFocus={() => setFocused(true)}
@@ -303,6 +299,6 @@ export function ToolsCarousel() {
           Pictograms: Sergio Palao, ARASAAC (arasaac.org), CC BY-NC-SA.
         </p>
       </div>
-    </section>
+    </Section>
   );
 }
