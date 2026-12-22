@@ -18,7 +18,7 @@ import httpx
 from google.genai import types
 
 from app.config import get_settings
-from app.models.summary import LIST_FIELDS, SINGLE_FIELDS, StructuredSummary, clean_summary, field_keys
+from app.models.summary import LIST_FIELDS, SINGLE_FIELDS, StructuredSummary, clean_summary, field_keys, strip_instructions
 from app.services.demo import DEMO_STRUCTURED, DEMO_TRANSLATION, is_demo_text
 from app.services.translate import get_gemini_client, translate_texts
 
@@ -322,8 +322,8 @@ async def structure_summary(
         cleaned = clean_summary(raw, original_text=original_text, translated_text=translated, tapped_ids=tapped_ids)
         return cleaned.model_dump(), by
 
-    original = (original_text or "").strip()
-    translated = (translated_text or "").strip()
+    original = strip_instructions(original_text)
+    translated = strip_instructions(translated_text)
     if not original and not translated:
         return finish(None, "pictograms-only")
 
