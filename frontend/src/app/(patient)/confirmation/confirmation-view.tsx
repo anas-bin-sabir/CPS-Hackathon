@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Check, CircleCheck, Eye, Send, Square, Volume2, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { motion, useReducedMotion } from "motion/react";
 import { use, useEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { EmptyState, errorText, LoadingState } from "@/components/patient/page-states";
@@ -16,8 +17,11 @@ import { setSummaryCache, useSummary } from "@/hooks/use-summary";
 import { useT } from "@/i18n";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import { useInputSession } from "@/store/session";
 import { fieldEntries, isEditable, isSent, type ItemConfirmation, type Summary } from "@/types";
+
+const cardId = (key: string) => `confirm-card-${key.replace(/\./g, "-")}`;
 
 const pill =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition active:scale-[0.98] disabled:opacity-50";
@@ -77,6 +81,7 @@ function ConfirmBody({ summary }: { summary: Summary }) {
   const share = useMutation({
     mutationFn: (body: { item_confirmations: Record<string, ItemConfirmation>; urgent: boolean }) =>
       api.share(summary.id, body),
+    onError: (err) => toast.error(t(errorText(err))),
     onSuccess: (s) => {
       setSummaryCache(qc, s);
       setSent(true);
@@ -115,6 +120,21 @@ function ConfirmBody({ summary }: { summary: Summary }) {
     speaker.speak(JSON.parse(partsKey) as SpeechPart[], lang);
   }, [autoRead, sent, editable, partsKey, lang, speaker, voiceWaitOver]);
 
+  /** Record a mark, then bring the next unmarked card into view so the patient moves down the list. */
+  function markItem(key: string, value: ItemConfirmation) {
+    const next = { ...marks, [key]: value };
+    setMarks(next);
+    const nextKey = items.map(([k]) => k).find((k) => !next[k]);
+    if (!nextKey) return;
+    const card = document.getElementById(cardId(nextKey));
+    if (!card) return;
+    // Let the mark animation start first, then scroll. Reduced motion jumps instead of gliding.
+    setTimeout(
+      () => card.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }),
+      250,
+    );
+  }
+
   if (sent) return <Sent />;
 
   if (isSent(summary)) {
@@ -152,6 +172,30 @@ function ConfirmBody({ summary }: { summary: Summary }) {
     <>
       <SummaryLabels summary={summary} />
 
+      <div className="sticky top-2 z-30 rounded-full bg-surface/95 px-4 py-3 shadow-md ring-1 ring-line backdrop-blur md:top-20">
+        <div
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={items.length}
+          aria-valuenow={items.length - left}
+          aria-label={t("confirm.left", { count: left })}
+          className="flex gap-1.5"
+        >
+          {items.map(([key]) => (
+            <span
+              key={key}
+              className={cn(
+                "h-2.5 flex-1 rounded-full transition-colors",
+                marks[key] === "correct" ? "bg-success" : marks[key] === "wrong" ? "bg-warning" : "bg-line",
+              )}
+            />
+          ))}
+        </div>
+        <p aria-hidden className="mt-1.5 text-center text-sm font-medium text-ink tabular-nums">
+          {items.length - left} / {items.length}
+        </p>
+      </div>
+
       {speaker.supported && (
         <div className="flex flex-wrap items-center gap-2">
           {speaker.speaking ? (
@@ -179,6 +223,7 @@ function ConfirmBody({ summary }: { summary: Summary }) {
           return (
             <SummaryCard
               key={key}
+              id={cardId(key)}
               fieldKey={key}
               field={field}
               summary={summary}
@@ -203,12 +248,12 @@ function ConfirmBody({ summary }: { summary: Summary }) {
                 <div role="group" aria-label={t("confirm.isThisRight")} className="grid w-full grid-cols-2 gap-2">
                   <MarkButton
                     pressed={mark === "correct"}
-                    onClick={() => setMarks((m) => ({ ...m, [key]: "correct" }))}
+                    onClick={() => markItem(key, "correct")}
                     kind="correct"
                   />
                   <MarkButton
                     pressed={mark === "wrong"}
-                    onClick={() => setMarks((m) => ({ ...m, [key]: "wrong" }))}
+                    onClick={() => markItem(key, "wrong")}
                     kind="wrong"
                   />
                 </div>
@@ -316,6 +361,7 @@ function MarkButton({ kind, pressed, onClick }: { kind: ItemConfirmation; presse
 
 function Sent() {
   const t = useT();
+  const reduceMotion = useReducedMotion();
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
@@ -323,9 +369,14 @@ function Sent() {
       role="status"
       className="flex flex-col items-center gap-3 rounded-[2rem] bg-surface p-8 text-center shadow-sm"
     >
-      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-success text-white">
-        <CircleCheck size={32} aria-hidden />
-      </span>
+      <motion.span
+        initial={reduceMotion ? false : { scale: 0.4, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 260, damping: 14 }}
+        className="flex h-20 w-20 items-center justify-center rounded-full bg-success text-white shadow-lg shadow-success/30"
+      >
+        <CircleCheck size={40} aria-hidden />
+      </motion.span>
       <h2 ref={ref} tabIndex={-1} className="text-2xl font-semibold text-ink outline-none">
         {t("common.sentToDoctor")}
       </h2>

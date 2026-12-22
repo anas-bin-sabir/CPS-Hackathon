@@ -164,6 +164,8 @@ export type SummaryCardProps = {
   /** Buttons at the bottom of the card (Edit, Remove, Correct, Wrong…). */
   actions?: ReactNode;
   className?: string;
+  /** DOM id, so a page can scroll this card into view. */
+  id?: string;
   as?: "li" | "div";
 };
 
@@ -176,6 +178,7 @@ export function SummaryCard({
   editor,
   actions,
   className,
+  id,
   as: Tag = "li",
 }: SummaryCardProps) {
   const t = useT();
@@ -187,6 +190,7 @@ export function SummaryCard({
 
   return (
     <Tag
+      id={id}
       aria-labelledby={labelId}
       className={cn("flex flex-col gap-4 rounded-[2rem] bg-surface p-5 shadow-sm", className)}
     >
