@@ -6,9 +6,11 @@ AI-powered accessible patient communication.
 
 Patients with speech difficulties, communication disabilities, or limited English often can't describe their symptoms in the form a doctor needs. Doctors then work from incomplete or misunderstood information, and the patient has no way to check what the doctor understood.
 
+One example is **dysarthria**, a motor speech disorder caused by damage to the brain or nerves. It weakens, paralyzes, or disrupts coordination in the muscles used for speaking, while language comprehension stays intact. The patient knows what they want to say, but their speech can be slow, slurred, or hard for others and for standard speech recognition to understand.
+
 ## 2. Solution
 
-The patient speaks, types, or taps pictograms, in their own language. TACIT turns that into a structured clinical summary. Each item in the summary links back to the patient's own words or pictograms. The patient sees the summary in their language, with pictograms, and approves it before the doctor receives it.
+The patient speaks, types, or taps pictograms, in their own language. A patient with dysarthria doesn't have to rely on speech: they can type or tap pictograms when talking is tiring or unclear, and they can edit any transcript before it is used. TACIT turns that into a structured clinical summary. Each item in the summary links back to the patient's own words or pictograms. The patient sees the summary in their language, with pictograms, and approves it before the doctor receives it.
 
 **What TACIT doesn't do:** it has no chat window. It gives no diagnosis or medical advice, and the AI never talks to the patient. It only translates and structures what the patient said.
 
