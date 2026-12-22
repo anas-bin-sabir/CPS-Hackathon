@@ -14,6 +14,7 @@ import {
   authSecondaryButtonClass,
 } from "@/components/auth/auth-shell";
 import { SignInAside } from "@/components/auth/auth-visuals";
+import { GoogleButton } from "@/components/auth/google-button";
 import { DoctorRequestSent } from "@/components/auth/doctor-request-sent";
 import { useAuthRedirect } from "@/hooks/use-auth-redirect";
 import { useDemoSession } from "@/hooks/use-demo-session";
@@ -45,6 +46,7 @@ function SignInForm() {
   const { doctorRequested, requestError, continueHome, redirecting, profileQuery } = useAuthRedirect();
   const [form, setForm] = useState({ email: "", password: "" });
   const [emailBusy, setEmailBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const demo = useDemoSession();
   const error = formError ?? demo.error;
@@ -156,11 +158,25 @@ function SignInForm() {
           value={form.password}
           onChange={(e) => update("password", e.target.value)}
         />
+        <div className="text-end">
+          <Link href="/forgot-password" className={cn(authLinkClass, "inline-flex min-h-12 items-center text-sm")}>
+            Forgot password?
+          </Link>
+        </div>
         <button type="submit" disabled={busy !== null} className={cn(authPrimaryButtonClass, authCompactControl)}>
           {busy === "email" ? <Loader2 className="animate-spin" size={18} aria-hidden /> : <LogIn size={18} aria-hidden />}
           {busy === "email" ? "Signing in…" : "Sign in"}
         </button>
       </form>
+
+      <div className="mt-3">
+        <GoogleButton
+          busy={googleBusy}
+          disabled={busy !== null}
+          setBusy={setGoogleBusy}
+          onError={setError}
+        />
+      </div>
     </div>
   );
 }

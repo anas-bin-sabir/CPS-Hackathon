@@ -23,6 +23,11 @@ export function authErrorMessage(error: AuthError): string {
       return "Too many attempts from this network. Please wait a little, or use Try as patient.";
     case "anonymous_provider_disabled":
       return "Guest sign-in is turned off. Please use email and password.";
+    case "same_password":
+      return "Your new password must be different from the old one.";
+    case "provider_disabled":
+    case "validation_failed":
+      return "Google sign-in isn't available right now. Please use email and password.";
     case "otp_expired":
       return "That demo sign-in link expired. Please tap Try as doctor again.";
     default:

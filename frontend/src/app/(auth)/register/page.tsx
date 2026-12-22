@@ -14,6 +14,7 @@ import {
   authSecondaryButtonClass,
 } from "@/components/auth/auth-shell";
 import { SignUpAside } from "@/components/auth/auth-visuals";
+import { GoogleButton } from "@/components/auth/google-button";
 import { DoctorRequestSent } from "@/components/auth/doctor-request-sent";
 import { rememberDoctorIntent, useAuthRedirect } from "@/hooks/use-auth-redirect";
 import { PasswordInput } from "@/components/auth/password-input";
@@ -56,6 +57,7 @@ function SignUpForm() {
   const [busy, setBusy] = useState<"guest" | "email" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [needsConfirm, setNeedsConfirm] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   function update(field: "email" | "password", value: string) {
     setError(null);
@@ -221,16 +223,29 @@ function SignUpForm() {
         </button>
       </form>
 
+      <div className="my-3 flex items-center gap-3 text-sm text-muted" aria-hidden>
+        <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
+      </div>
+      <GoogleButton
+        busy={googleBusy}
+        disabled={busy !== null}
+        setBusy={setGoogleBusy}
+        onError={setError}
+        onStart={() => {
+          setError(null);
+          if (!checkAgreed()) return false;
+          rememberDoctorIntent(isProfessional);
+          return true;
+        }}
+      />
+
       {!isProfessional && (
         <>
-          <div className="my-3 flex items-center gap-3 text-sm text-muted" aria-hidden>
-            <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
-          </div>
           <button
             type="button"
             onClick={startAsGuest}
-            disabled={busy !== null}
-            className={cn(authSecondaryButtonClass, authCompactControl)}
+            disabled={busy !== null || googleBusy}
+            className={cn(authSecondaryButtonClass, authCompactControl, "mt-3")}
           >
             {busy === "guest" ? <Loader2 className="animate-spin" size={18} aria-hidden /> : <UserRound size={18} aria-hidden />}
             Try as patient
