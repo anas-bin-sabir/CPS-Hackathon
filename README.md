@@ -90,3 +90,18 @@ Browsers read through Supabase under RLS and never write directly. All writes an
 2. Backend: copy `backend/.env.example` to `backend/.env` and fill it in, then see [`backend/README.md`](backend/README.md). For MedGemma, set up the Space in [`medgemma-space/README.md`](medgemma-space/README.md); without it, structuring falls back to Gemini.
 3. Frontend: copy `frontend/.env.example` to `frontend/.env.local`, then `cd frontend && pnpm install && pnpm dev`.
 4. Make yourself an admin once, in the Supabase SQL editor: `update public.profiles set role = 'admin' where id = '<your user id>';`
+
+### Tests
+
+```bash
+cd backend && uv run pytest     # offline, no API calls, no spend
+```
+
+The tests check the claims we make: a summary field with no real quote from the patient is dropped, a disease the patient did not name is dropped, the demo finishes with a labeled sample when every AI provider is down, noise is not turned into words, audio is never written to disk, browsers have no write grants, and no secret uses the `NEXT_PUBLIC_` prefix.
+
+### Known limits
+
+- The "no diagnosis" and "no invented symptoms" checks are code checks on the model's output (`backend/app/models/summary.py`). They catch quotes that are not in the patient's words and disease names the patient did not say. They cannot catch a wrong reading of words the patient did say, so every card is shown to the patient to confirm before anything reaches a doctor.
+- Speech recognition has not been measured on dysarthric speech. Whisper's own low-confidence scores mark doubtful parts of the transcript, and the patient corrects them. We make no accuracy claim.
+- When a provider is down, the app returns a cached sample for the scripted demo sentence and labels it "Sample response". Other input then gets a pictogram-only summary.
+- Guest accounts are for the demo and share one clinic.
