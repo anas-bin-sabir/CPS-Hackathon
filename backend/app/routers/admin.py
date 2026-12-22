@@ -1,0 +1,218 @@
+"""Admin writes. Admins never read or receive summary content from these routes.
+
+Every write records an audit entry. audit_log.target_id is a uuid column, so pictogram upserts
+(text ids) are logged without a target id.
+"""
+
+import logging
+import re
+from datetime import datetime, timezone
+from typing import Any, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Path, Response, status
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.auth import CurrentUser, require_admin
+from app.db import audit, get_db
+
+router = APIRouter()
+log = logging.getLogger(__name__)
+
+LANG_RE = r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$"
+PICTOGRAM_ID_RE = r"^pictogram:[a-z0-9-]+$"
+BAN_FOREVER = "876000h"  # ~100 years; Supabase Auth has no "permanent" value
+
+
+class RoleBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    role: Literal["patient", "doctor", "admin"]
+
+
+class SuspendBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    suspended: bool
+
+
+class ApproveBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    approved: bool
+
+
+class AssignmentBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    doctor_id: UUID
+    patient_id: UUID
+
+
+class PictogramBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    category: Literal["body", "pain", "symptom", "duration"]
+    arasaac_id: int | None = Field(default=None, ge=0)
+    labels: dict[str, str] = Field(default_factory=dict, max_length=20)
+    value: str | None = Field(default=None, max_length=40)
+    sort_order: int = 0
+    active: bool = True
+
+    @field_validator("labels")
+    @classmethod
+    def _labels(cls, v: dict[str, str]) -> dict[str, str]:
+        out: dict[str, str] = {}
+        for lang, text in v.items():
+            if not re.fullmatch(LANG_RE, lang):
+                raise ValueError(f"Invalid language code: {lang}")
+            text = text.strip()
+            if not 1 <= len(text) <= 60:
+                raise ValueError(f"Label for {lang} must be 1 to 60 characters")
+            out[lang] = text
+        return out
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+async def _get_profile(user_id: str) -> dict[str, Any]:
+    db = await get_db()
+    res = await db.table("profiles").select("id, role, requested_role, approved, suspended").eq("id", user_id).maybe_single().execute()
+    row = res.data if res else None
+    if not row:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
+    return row
+
+
+async def _update_profile(user_id: str, values: dict[str, Any]) -> dict[str, Any]:
+    db = await get_db()
+    res = await db.table("profiles").update({**values, "updated_at": _now()}).eq("id", user_id).execute()
+    if not res.data:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
+    return res.data[0]
+
+
+# ---------------------------------------------------------------------------
+# Users
+# ---------------------------------------------------------------------------
+
+
+@router.post("/users/{user_id}/role")
+async def set_role(user_id: UUID, body: RoleBody, admin: CurrentUser = Depends(require_admin)) -> dict:
+    uid = str(user_id)
+    if uid == admin.id and body.role != "admin":
+        raise HTTPException(status.HTTP_409_CONFLICT, "You can't remove your own admin role")
+    await _get_profile(uid)
+
+    values: dict[str, Any] = {"role": body.role}
+    if body.role == "doctor":
+        # An admin assigning the doctor role is an approval; otherwise the account is locked out.
+        values.update(approved=True, requested_role=None)
+    row = await _update_profile(uid, values)
+    await audit(admin.id, "user.role", target_id=uid)
+    return row
+
+
+@router.post("/users/{user_id}/suspend")
+async def suspend(user_id: UUID, body: SuspendBody, admin: CurrentUser = Depends(require_admin)) -> dict:
+    uid = str(user_id)
+    if uid == admin.id:
+        raise HTTPException(status.HTTP_409_CONFLICT, "You can't suspend yourself")
+    row = await _update_profile(uid, {"suspended": body.suspended})
+
+    # The API already rejects suspended profiles on every request. Banning in Supabase Auth also
+    # stops token refresh. (auth.admin.sign_out needs the user's own JWT, which we don't have.)
+    db = await get_db()
+    try:
+        await db.auth.admin.update_user_by_id(uid, {"ban_duration": BAN_FOREVER if body.suspended else "none"})
+    except Exception as e:  # profile flag is the source of truth; don't fail the request
+        log.warning("Auth ban update failed for %s: %s", uid, type(e).__name__)
+
+    await audit(admin.id, "user.suspend", target_id=uid)
+    return row
+
+
+@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
+async def delete_user(user_id: UUID, admin: CurrentUser = Depends(require_admin)) -> Response:
+    uid = str(user_id)
+    if uid == admin.id:
+        raise HTTPException(status.HTTP_409_CONFLICT, "You can't delete yourself")
+    await _get_profile(uid)
+
+    db = await get_db()
+    await db.auth.admin.delete_user(uid)  # profile, summaries and assignments cascade
+    await audit(admin.id, "user.delete", target_id=uid)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/doctors/{user_id}/approve")
+async def approve_doctor(user_id: UUID, body: ApproveBody, admin: CurrentUser = Depends(require_admin)) -> dict:
+    uid = str(user_id)
+    if uid == admin.id:
+        raise HTTPException(status.HTTP_409_CONFLICT, "You can't change your own role")
+    profile = await _get_profile(uid)
+    if profile.get("requested_role") != "doctor" and profile["role"] != "doctor":
+        raise HTTPException(status.HTTP_409_CONFLICT, "This user hasn't requested doctor access")
+
+    if body.approved:
+        values = {"role": "doctor", "approved": True, "requested_role": None}
+    else:
+        values = {"approved": False, "requested_role": None}
+    row = await _update_profile(uid, values)
+    await audit(admin.id, "doctor.approve", target_id=uid)
+    return row
+
+
+# ---------------------------------------------------------------------------
+# Care assignments
+# ---------------------------------------------------------------------------
+
+
+@router.post("/assignments", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
+async def add_assignment(body: AssignmentBody, admin: CurrentUser = Depends(require_admin)) -> Response:
+    did, pid = str(body.doctor_id), str(body.patient_id)
+    doctor = await _get_profile(did)
+    patient = await _get_profile(pid)
+    if doctor["role"] != "doctor":
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "doctor_id is not a doctor")
+    if patient["role"] != "patient":
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "patient_id is not a patient")
+
+    db = await get_db()
+    await (
+        db.table("care_assignments")
+        .upsert({"doctor_id": did, "patient_id": pid}, on_conflict="doctor_id,patient_id", ignore_duplicates=True)
+        .execute()
+    )
+    await audit(admin.id, "assignment.add", target_id=pid)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/assignments", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
+async def remove_assignment(body: AssignmentBody, admin: CurrentUser = Depends(require_admin)) -> Response:
+    did, pid = str(body.doctor_id), str(body.patient_id)
+    db = await get_db()
+    res = await db.table("care_assignments").delete().eq("doctor_id", did).eq("patient_id", pid).execute()
+    if not res.data:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Assignment not found")
+    await audit(admin.id, "assignment.remove", target_id=pid)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ---------------------------------------------------------------------------
+# Pictogram library
+# ---------------------------------------------------------------------------
+
+
+@router.put("/pictograms/{pictogram_id}")
+async def upsert_pictogram(
+    body: PictogramBody,
+    pictogram_id: str = Path(pattern=PICTOGRAM_ID_RE, max_length=64),
+    admin: CurrentUser = Depends(require_admin),
+) -> dict:
+    db = await get_db()
+    res = await (
+        db.table("pictograms")
+        .upsert({"id": pictogram_id, **body.model_dump(), "updated_at": _now()}, on_conflict="id")
+        .execute()
+    )
+    await audit(admin.id, "pictogram.upsert")
+    return res.data[0]
