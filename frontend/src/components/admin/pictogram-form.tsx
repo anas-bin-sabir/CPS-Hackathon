@@ -22,7 +22,7 @@ const LANG_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
 
 export type PictogramInput = Omit<Pictogram, "id"> & { id: string };
 
-const field = "h-11 rounded-2xl border-line text-base";
+const field = "h-12 rounded-2xl border-line text-base";
 
 /** Add or edit one pictogram. `existing` null means "add". Saving goes through FastAPI. */
 export function PictogramFormDialog({
@@ -167,7 +167,7 @@ function PictogramForm({
             href="https://arasaac.org/pictograms/search"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary-strong underline underline-offset-2"
+            className="inline-flex min-h-12 items-center gap-1 text-sm font-medium text-primary-strong underline underline-offset-2"
           >
             Find ids on arasaac.org <ExternalLink size={14} aria-hidden />
           </a>
@@ -231,7 +231,7 @@ function PictogramForm({
                   })
                 }
                 aria-label={`Remove ${languageName(lang)} label`}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-tint"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-muted hover:bg-tint"
               >
                 <X size={16} aria-hidden />
               </button>
@@ -258,7 +258,7 @@ function PictogramForm({
           <button
             type="button"
             onClick={addLanguage}
-            className="inline-flex h-11 items-center gap-1 rounded-full bg-tint px-4 text-sm font-medium text-ink hover:bg-line"
+            className="inline-flex h-12 items-center gap-1 rounded-full bg-tint px-4 text-sm font-medium text-ink hover:bg-line"
           >
             <Plus size={16} aria-hidden /> Add language
           </button>
@@ -293,7 +293,7 @@ function PictogramForm({
         </div>
       </div>
 
-      <label className="inline-flex min-h-11 items-center gap-3 text-sm text-ink">
+      <label className="inline-flex min-h-12 items-center gap-3 text-sm text-ink">
         <Switch
           checked={active}
           onCheckedChange={setActive}
@@ -313,14 +313,14 @@ function PictogramForm({
           type="button"
           onClick={onCancel}
           disabled={saving}
-          className="inline-flex h-11 items-center justify-center rounded-full bg-tint px-5 font-medium text-ink hover:bg-line"
+          className="inline-flex h-12 items-center justify-center rounded-full bg-tint px-5 font-medium text-ink hover:bg-line"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary-strong px-6 font-medium text-white hover:bg-primary disabled:opacity-60"
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary-strong px-6 font-medium text-white hover:bg-primary disabled:opacity-60"
         >
           {saving ? <Loader2 size={16} className="animate-spin" aria-hidden /> : null}
           Save

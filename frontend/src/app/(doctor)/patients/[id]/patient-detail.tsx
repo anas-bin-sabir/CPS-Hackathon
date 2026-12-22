@@ -1,8 +1,10 @@
 "use client";
 
-import { AlertTriangle, ArrowLeft, CheckCheck, Ear, Loader2, MessageSquareText } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCheck, Ear, FileText, Loader2, MessageSquareText, Quote } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 import { FlagBadges, InputModeIcons, ProvenanceBadge, ReviewStatusBadge } from "@/components/doctor/summary-badges";
 import { OriginalInputsCard, StructuredSummaryCard } from "@/components/doctor/summary-detail";
 import { EmptyState, ErrorState, LoadingState } from "@/components/shared/query-states";
@@ -42,9 +44,9 @@ function ReviewAction({ summary }: { summary: DoctorSummary }) {
       {!reviewed ? (
         <button
           type="button"
-          onClick={() => review.mutate()}
+          onClick={() => review.mutate(undefined, { onSuccess: () => toast.success("Marked as reviewed") })}
           disabled={review.isPending}
-          className="inline-flex h-12 w-fit items-center gap-2 rounded-full bg-primary-strong px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary active:scale-[0.98] disabled:opacity-60"
+          className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary-strong px-6 text-base font-semibold text-white shadow-lg shadow-primary-strong/25 transition hover:bg-primary active:scale-[0.98] disabled:opacity-60 sm:w-fit"
         >
           {review.isPending ? <Loader2 size={18} className="animate-spin motion-reduce:animate-none" aria-hidden /> : <CheckCheck size={18} aria-hidden />}
           {review.isPending ? "Saving…" : "Mark as reviewed"}
@@ -73,6 +75,8 @@ export function PatientDetail() {
   const requested = search.get("summary");
   const selectedId = requested ?? list.data?.[0]?.id ?? null;
   const detail = useDoctorSummary(selectedId);
+  // Below lg the two panels are tabs. On wide screens both show side by side.
+  const [view, setView] = useState<"summary" | "inputs">("summary");
 
   const patient = detail.data?.patient ?? profile.data ?? null;
   const notes = preferenceNotes(patient?.preferences);
@@ -94,7 +98,7 @@ export function PatientDetail() {
     <>
       <Link
         href="/patients"
-        className="inline-flex h-11 w-fit items-center gap-2 rounded-full bg-surface px-4 text-sm font-medium text-ink shadow-sm transition hover:bg-tint"
+        className="inline-flex h-12 w-fit items-center gap-2 rounded-full bg-surface px-4 text-sm font-medium text-ink shadow-sm transition hover:bg-tint"
       >
         <ArrowLeft size={16} aria-hidden /> All patients
       </Link>
@@ -151,7 +155,7 @@ export function PatientDetail() {
                     scroll={false}
                     aria-current={active ? "true" : undefined}
                     className={cn(
-                      "flex min-h-11 w-60 flex-col gap-1 rounded-3xl p-4 text-left shadow-sm transition",
+                      "flex min-h-12 w-60 flex-col gap-1 rounded-3xl p-4 text-left shadow-sm transition",
                       active ? "bg-primary-strong text-white" : "bg-surface text-ink hover:bg-tint",
                     )}
                   >
@@ -187,8 +191,42 @@ export function PatientDetail() {
         ) : detail.isError ? (
           <ErrorState error={detail.error} onRetry={() => detail.refetch()} />
         ) : detail.data ? (
-          <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
-            <section aria-labelledby="summary-heading" className="rounded-[2rem] bg-surface p-5 shadow-sm sm:p-6">
+          <div className="flex flex-col gap-4">
+            <div
+              role="tablist"
+              aria-label="Summary or original inputs"
+              className="grid grid-cols-2 gap-1 rounded-full bg-surface p-1.5 shadow-sm ring-1 ring-line lg:hidden"
+            >
+              {(
+                [
+                  { id: "summary", label: "Summary", icon: FileText },
+                  { id: "inputs", label: "Original inputs", icon: Quote },
+                ] as const
+              ).map(({ id: tabId, label, icon: Icon }) => (
+                <button
+                  key={tabId}
+                  type="button"
+                  role="tab"
+                  id={`tab-${tabId}`}
+                  aria-selected={view === tabId}
+                  aria-controls={`panel-${tabId}`}
+                  onClick={() => setView(tabId)}
+                  className={cn(
+                    "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-3 text-base font-semibold transition",
+                    view === tabId ? "bg-primary-strong text-white shadow-sm" : "text-ink hover:bg-tint",
+                  )}
+                >
+                  <Icon size={18} aria-hidden />
+                  {label}
+                </button>
+              ))}
+            </div>
+          <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+            <section
+              id="panel-summary"
+              aria-labelledby="summary-heading"
+              className={cn("rounded-[2rem] bg-surface p-5 shadow-sm sm:p-6", view !== "summary" && "hidden lg:block")}
+            >
               <div className="mb-4 flex flex-col gap-3">
                 <h2 id="summary-heading" className="text-2xl font-light text-ink">
                   Structured <span className="font-bold">summary</span>
@@ -216,17 +254,24 @@ export function PatientDetail() {
                     <p className="mt-1 text-xs text-muted">Matched by fixed rules on the patient&apos;s confirmed words. Not a diagnosis.</p>
                   </div>
                 ) : null}
-                <ReviewAction key={detail.data.id} summary={detail.data} />
               </div>
               <StructuredSummaryCard summary={detail.data} />
+              <div className="sticky bottom-4 z-30 mt-6">
+                <ReviewAction key={detail.data.id} summary={detail.data} />
+              </div>
             </section>
 
-            <section aria-labelledby="inputs-heading" className="h-fit rounded-[2rem] bg-surface p-5 shadow-sm sm:p-6">
+            <section
+              id="panel-inputs"
+              aria-labelledby="inputs-heading"
+              className={cn("h-fit rounded-[2rem] bg-surface p-5 shadow-sm sm:p-6 lg:sticky lg:top-24", view !== "inputs" && "hidden lg:block")}
+            >
               <h2 id="inputs-heading" className="mb-4 text-2xl font-light text-ink">
                 Original <span className="font-bold">inputs</span>
               </h2>
               <OriginalInputsCard summary={detail.data} />
             </section>
+          </div>
           </div>
         ) : null
       ) : null}

@@ -1,6 +1,6 @@
 "use client";
 
-import { RotateCcw, ScrollText } from "lucide-react";
+import { ListFilter, RotateCcw, ScrollText } from "lucide-react";
 import { useMemo, useState } from "react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/shared/query-states";
 import { SimpleSelect } from "@/components/shared/simple-select";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAllProfiles, useAuditLog, type AuditFilters } from "@/hooks/use-admin-data";
 import { formatDateTime, shortId } from "@/lib/clinical";
+import { cn } from "@/lib/utils";
 
 const ACTIONS: Record<string, string> = {
   "summary.view": "Viewed summary",
@@ -25,6 +26,8 @@ const EMPTY: AuditFilters = { actor: null, target: null, action: null, from: "",
 
 export default function AdminAuditPage() {
   const [filters, setFilters] = useState<AuditFilters>(EMPTY);
+  // Phones keep the filters folded away until asked for. Wider screens always show them.
+  const [showFilters, setShowFilters] = useState(false);
   const log = useAuditLog(filters);
   const profiles = useAllProfiles();
 
@@ -52,7 +55,21 @@ export default function AdminAuditPage() {
         <p className="text-muted">Who did what, and when. Only metadata is recorded, never summary content.</p>
       </section>
 
-      <section aria-label="Filters" className="grid gap-3 rounded-[2rem] bg-surface p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+      <button
+        type="button"
+        aria-expanded={showFilters}
+        aria-controls="audit-filters"
+        onClick={() => setShowFilters((v) => !v)}
+        className="inline-flex h-12 w-fit items-center gap-2 rounded-full bg-surface px-5 text-sm font-medium text-ink shadow-sm sm:hidden"
+      >
+        <ListFilter size={16} aria-hidden /> Filters{filtered ? " (on)" : ""}
+      </button>
+
+      <section
+        id="audit-filters"
+        aria-label="Filters"
+        className={cn("gap-3 rounded-[2rem] bg-surface p-5 shadow-sm sm:grid sm:grid-cols-2 lg:grid-cols-5", showFilters ? "grid" : "hidden")}
+      >
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-ink">Actor</span>
           <SimpleSelect label="Actor" value={filters.actor ?? ALL} onChange={(v) => set({ actor: v === ALL ? null : v })} options={people} className="w-full" />
@@ -75,19 +92,19 @@ export default function AdminAuditPage() {
           <label htmlFor="audit-from" className="text-sm font-medium text-ink">
             From
           </label>
-          <Input id="audit-from" type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => set({ from: e.target.value })} className="h-11 rounded-full border-line px-4 text-base" />
+          <Input id="audit-from" type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => set({ from: e.target.value })} className="h-12 rounded-full border-line px-4 text-base" />
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="audit-to" className="text-sm font-medium text-ink">
             To
           </label>
-          <Input id="audit-to" type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => set({ to: e.target.value })} className="h-11 rounded-full border-line px-4 text-base" />
+          <Input id="audit-to" type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => set({ to: e.target.value })} className="h-12 rounded-full border-line px-4 text-base" />
         </div>
         {filtered ? (
           <button
             type="button"
             onClick={() => setFilters(EMPTY)}
-            className="inline-flex h-11 w-fit items-center gap-2 rounded-full bg-tint px-4 text-sm font-medium text-ink hover:bg-line"
+            className="inline-flex h-12 w-fit items-center gap-2 rounded-full bg-tint px-4 text-sm font-medium text-ink hover:bg-line"
           >
             <RotateCcw size={16} aria-hidden /> Clear filters
           </button>

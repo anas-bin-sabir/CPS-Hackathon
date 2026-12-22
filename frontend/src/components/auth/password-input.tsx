@@ -18,7 +18,7 @@ export function PasswordInput({
         onClick={() => setShow((s) => !s)}
         aria-label={show ? "Hide password" : "Show password"}
         aria-pressed={show}
-        className="absolute end-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-muted transition hover:text-ink"
+        className="absolute end-0.5 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full text-muted transition hover:text-ink"
       >
         {show ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
       </button>

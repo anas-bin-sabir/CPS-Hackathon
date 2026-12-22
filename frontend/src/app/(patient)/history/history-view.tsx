@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { LearnedWords } from "@/components/patient/learned-words";
 import { EmptyState, LoadingState } from "@/components/patient/page-states";
 import { patientValue, SummaryCard } from "@/components/patient/summary-card";
@@ -121,13 +122,13 @@ function HistoryItem({ summary }: { summary: Summary }) {
             <ChipIcon size={16} aria-hidden /> {chip.text}
           </span>
           {summary.urgent ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-warning px-2.5 py-0.5 text-xs font-semibold text-white">
-              <AlertTriangle size={12} aria-hidden /> {t("history.urgent")}
-            </span>
+            <StatusBadge tone="urgent" icon={AlertTriangle}>
+              {t("history.urgent")}
+            </StatusBadge>
           ) : summary.flagged ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-warning px-2.5 py-0.5 text-xs font-semibold text-warning">
-              <AlertTriangle size={12} aria-hidden /> {t("history.highPain")}
-            </span>
+            <StatusBadge tone="warning" icon={AlertTriangle}>
+              {t("history.highPain")}
+            </StatusBadge>
           ) : null}
         </span>
         <span lang={title.lang} dir="auto" className="text-start text-xl font-semibold text-ink">

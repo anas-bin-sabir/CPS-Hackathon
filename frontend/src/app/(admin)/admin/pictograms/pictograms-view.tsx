@@ -109,7 +109,7 @@ export default function AdminPictogramsPage() {
                       type="button"
                       onClick={() => openEditor(p)}
                       aria-label={`Edit ${p.labels.en ?? p.id}`}
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-tint text-primary-strong transition hover:bg-line"
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-tint text-primary-strong transition hover:bg-line"
                     >
                       <Pencil size={16} aria-hidden />
                     </button>

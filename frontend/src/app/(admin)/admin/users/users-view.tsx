@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState, ErrorState, InlineError, LoadingState } from "@/components/shared/query-states";
 import { SimpleSelect } from "@/components/shared/simple-select";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -32,13 +33,13 @@ function StatusBadges({ user }: { user: Profile }) {
   return (
     <span className="flex flex-wrap gap-1.5">
       {user.suspended ? (
-        <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive">Suspended</span>
+        <StatusBadge tone="urgent">Suspended</StatusBadge>
       ) : null}
       {user.role === "doctor" && !user.approved ? (
-        <span className="rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">Not approved</span>
+        <StatusBadge tone="warning">Not approved</StatusBadge>
       ) : null}
       {user.requested_role === "doctor" ? (
-        <span className="rounded-full bg-tint px-2.5 py-1 text-xs font-semibold text-primary-strong">Requested doctor</span>
+        <StatusBadge tone="info">Requested doctor</StatusBadge>
       ) : null}
     </span>
   );
@@ -66,7 +67,7 @@ function UserControls({
           if (v !== user.role) onPending({ kind: "role", user, role: v as Role });
         }}
       />
-      <label className={cn("inline-flex min-h-11 items-center gap-3 px-1 text-sm text-ink", isSelf && "opacity-50")}>
+      <label className={cn("inline-flex min-h-12 items-center gap-3 px-1 text-sm text-ink", isSelf && "opacity-50")}>
         <Switch
           checked={user.suspended}
           disabled={isSelf}
@@ -79,7 +80,7 @@ function UserControls({
         type="button"
         disabled={isSelf}
         onClick={() => onPending({ kind: "delete", user })}
-        className="inline-flex h-11 items-center gap-2 rounded-full bg-destructive/10 px-4 text-sm font-medium text-destructive transition hover:bg-destructive/20 disabled:opacity-50"
+        className="inline-flex h-12 items-center gap-2 rounded-full bg-destructive/10 px-4 text-sm font-medium text-destructive transition hover:bg-destructive/20 disabled:opacity-50"
       >
         <Trash2 size={16} aria-hidden /> Delete
       </button>
@@ -210,7 +211,7 @@ export default function AdminUsersPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search name or role"
-              className="h-11 rounded-full border-line pl-11 text-base"
+              className="h-12 rounded-full border-line pl-11 text-base"
             />
           </div>
         </div>
@@ -321,7 +322,7 @@ export default function AdminUsersPage() {
             type="button"
             onClick={assign}
             disabled={!doctorId || !patientId || assigning}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary-strong px-6 font-medium text-white transition hover:bg-primary disabled:opacity-50"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary-strong px-6 font-medium text-white transition hover:bg-primary disabled:opacity-50"
           >
             {assigning ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Link2 size={16} aria-hidden />}
             Assign
@@ -354,7 +355,7 @@ export default function AdminUsersPage() {
                     onClick={() =>
                       setPending({ kind: "unassign", doctor, patient, doctorId: a.doctor_id, patientId: a.patient_id })
                     }
-                    className="inline-flex h-11 items-center gap-2 rounded-full bg-destructive/10 px-4 text-sm font-medium text-destructive transition hover:bg-destructive/20"
+                    className="inline-flex h-12 items-center gap-2 rounded-full bg-destructive/10 px-4 text-sm font-medium text-destructive transition hover:bg-destructive/20"
                   >
                     <Unlink size={16} aria-hidden /> Unassign
                   </button>
@@ -373,6 +374,7 @@ export default function AdminUsersPage() {
           description={dialog.description}
           confirmLabel={dialog.confirmLabel}
           destructive={dialog.destructive}
+          successMessage="Saved"
           onConfirm={async () => {
             await dialog.run();
             await refresh();

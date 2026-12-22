@@ -43,7 +43,7 @@ export function BodyMap({
   }
 
   return (
-    <div dir="ltr" className="relative mx-auto w-full max-w-[18rem]">
+    <div dir="ltr" className="relative mx-auto w-full max-w-xs sm:max-w-sm">
       <svg
         viewBox="0 0 240 440"
         className="h-auto w-full touch-manipulation select-none"
@@ -57,7 +57,7 @@ export function BodyMap({
           const label = labelFor?.(r.slug, r.label) ?? r.label;
           const isFocused = focused === r.slug;
           const shapeClass = cn(
-            "cursor-pointer transition-colors",
+            "cursor-pointer transition-colors active:opacity-70",
             selected ? "fill-primary-strong stroke-ink" : "fill-tint stroke-primary-strong/50 hover:fill-line",
           );
           const strokeWidth = selected ? 5 : 2;

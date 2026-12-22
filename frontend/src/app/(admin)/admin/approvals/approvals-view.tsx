@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, UserCheck, X } from "lucide-react";
 import { useState } from "react";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState, ErrorState, LoadingState } from "@/components/shared/query-states";
 import { adminKeys, useAllProfiles } from "@/hooks/use-admin-data";
@@ -45,23 +46,23 @@ export default function AdminApprovalsPage() {
                   Current role: {u.role} · Joined {formatDateTime(u.created_at)}
                 </span>
                 {u.suspended ? (
-                  <span className="w-fit rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive">
+                  <StatusBadge tone="urgent" className="w-fit">
                     Suspended
-                  </span>
+                  </StatusBadge>
                 ) : null}
               </div>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => setPending({ user: u, approve: true })}
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-primary-strong px-5 font-medium text-white transition hover:bg-primary"
+                  className="inline-flex h-12 items-center gap-2 rounded-full bg-primary-strong px-5 font-medium text-white transition hover:bg-primary"
                 >
                   <Check size={16} aria-hidden /> Approve
                 </button>
                 <button
                   type="button"
                   onClick={() => setPending({ user: u, approve: false })}
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-destructive/10 px-5 font-medium text-destructive transition hover:bg-destructive/20"
+                  className="inline-flex h-12 items-center gap-2 rounded-full bg-destructive/10 px-5 font-medium text-destructive transition hover:bg-destructive/20"
                 >
                   <X size={16} aria-hidden /> Reject
                 </button>
@@ -83,6 +84,7 @@ export default function AdminApprovalsPage() {
           }
           confirmLabel={pending.approve ? "Approve" : "Reject"}
           destructive={!pending.approve}
+          successMessage={pending.approve ? `${pending.user.display_name} approved as a doctor` : "Request rejected"}
           onConfirm={async () => {
             await api.approveDoctor(pending.user.id, pending.approve);
             await Promise.all([

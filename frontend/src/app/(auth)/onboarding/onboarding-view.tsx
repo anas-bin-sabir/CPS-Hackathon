@@ -415,7 +415,7 @@ function OnboardingFormInner({ profile, variant = "onboarding" }: { profile: Pro
           {justSaved ? t("settings.saved") : null}
         </p>
 
-        <div className="flex items-center gap-3">
+        <div className={cn("flex items-center gap-3", settings && "sticky bottom-24 z-30 md:static")}>
           {!settings && step > 0 ? (
             <button
               type="button"

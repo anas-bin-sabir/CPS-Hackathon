@@ -54,7 +54,7 @@ export function ErrorState({
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex h-11 items-center gap-2 rounded-full bg-tint px-5 text-sm font-medium text-ink transition hover:bg-line"
+          className="inline-flex h-12 items-center gap-2 rounded-full bg-tint px-5 text-sm font-medium text-ink transition hover:bg-line"
         >
           <RotateCw size={16} aria-hidden /> Try again
         </button>

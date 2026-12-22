@@ -343,10 +343,10 @@ function Editable({ summary }: { summary: Summary }) {
       <MissingInfo summary={summary} />
 
       {items.length > 0 && (
-        <div className="flex flex-col gap-3 pt-2">
+        <div className="sticky bottom-24 z-30 flex flex-col gap-3 pt-2 md:static">
           <Link
             href={`/confirmation?id=${encodeURIComponent(summary.id)}`}
-            className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-primary-strong px-6 py-2 text-lg font-medium text-white shadow-sm transition hover:bg-primary"
+            className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-primary-strong px-6 py-2 text-lg font-medium text-white shadow-lg shadow-primary-strong/25 transition hover:bg-primary active:scale-[0.98]"
           >
             {t("symptoms.looksRight")} <ArrowRight size={20} aria-hidden className="rtl:-scale-x-100" />
           </Link>
@@ -506,15 +506,15 @@ function MissingInfo({ summary }: { summary: Summary }) {
   const questions = summary.draft_content?.missing_information ?? [];
   if (!questions.length) return null;
   return (
-    <section aria-labelledby="doctor-may-ask" className="flex flex-col gap-3 rounded-[2rem] bg-primary p-5 text-white shadow-sm">
+    <section aria-labelledby="doctor-may-ask" className="flex flex-col gap-3 rounded-[2rem] border-2 border-primary-strong/30 bg-tint p-5 text-ink shadow-sm">
       <h2 id="doctor-may-ask" className="flex items-center gap-2 text-lg font-semibold">
-        <HelpCircle size={20} aria-hidden /> {t("symptoms.doctorMayAsk")}
+        <HelpCircle size={20} className="text-primary-strong" aria-hidden /> {t("symptoms.doctorMayAsk")}
       </h2>
       <ul className="flex flex-col gap-2">
         {questions.map((q, i) => {
           const localized = summary.localized?.[`missing_information.${i}`]?.trim();
           return (
-            <li key={i} className="rounded-3xl bg-white/15 p-4">
+            <li key={i} className="rounded-3xl bg-surface p-4 shadow-sm">
               <p dir="auto" lang={localized ? summary.patient_language : "en"} className="text-start">
                 {localized || q}
               </p>
@@ -522,10 +522,10 @@ function MissingInfo({ summary }: { summary: Summary }) {
           );
         })}
       </ul>
-      <p className="text-sm text-white/85">{t("symptoms.addThisHint")}</p>
+      <p className="text-sm text-muted">{t("symptoms.addThisHint")}</p>
       <Link
         href="/communicate"
-        className="inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-full bg-white px-5 py-2 text-sm font-medium text-primary-strong"
+        className="inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-full bg-primary-strong px-5 py-2 text-sm font-medium text-white"
       >
         <MessageSquarePlus size={18} aria-hidden /> {t("symptoms.addOwnWords")}
       </Link>

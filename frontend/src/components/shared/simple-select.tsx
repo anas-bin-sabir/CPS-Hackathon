@@ -37,13 +37,13 @@ export function SimpleSelect({
       <SelectTrigger
         id={id}
         aria-label={label}
-        className={cn("h-11 min-w-36 rounded-full border-line bg-surface px-4 text-ink data-[size=default]:h-11", className)}
+        className={cn("h-12 min-w-36 rounded-full border-line bg-surface px-4 text-ink data-[size=default]:h-12", className)}
       >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent className="rounded-2xl">
         {options.map((o) => (
-          <SelectItem key={o.value} value={o.value} className="min-h-11 rounded-xl px-3 focus:bg-tint">
+          <SelectItem key={o.value} value={o.value} className="min-h-12 rounded-xl px-3 focus:bg-tint">
             {o.label}
           </SelectItem>
         ))}

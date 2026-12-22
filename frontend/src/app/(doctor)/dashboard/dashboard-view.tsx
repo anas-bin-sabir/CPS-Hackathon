@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, BellRing, ChevronDown, ChevronRight, Clock, Inbox, Users } from "lucide-react";
+import { AlertTriangle, BellRing, ChevronDown, ChevronRight, Clock, Inbox, Search, Users } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/shared/query-
 import { useDoctorQueue, useSummaryRealtime, type PatientName, type QueueItem } from "@/hooks/use-doctor-data";
 import { useNow } from "@/hooks/use-now";
 import { formatDateTime, timeAgo } from "@/lib/clinical";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 const DAY = 24 * 3600 * 1000;
@@ -21,6 +22,7 @@ export default function DashboardPage() {
   const now = useNow();
   const [highlighted, setHighlighted] = useState<Set<string>>(new Set());
   const [showReviewed, setShowReviewed] = useState(true);
+  const [q, setQ] = useState("");
   const knownIds = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -41,14 +43,28 @@ export default function DashboardPage() {
   }, []);
   useSummaryRealtime(onShared);
 
-  const fresh = useMemo(() => (queue.data ?? []).filter((s) => s.status === "shared"), [queue.data]);
-  const reviewed = useMemo(() => (queue.data ?? []).filter((s) => s.status === "reviewed"), [queue.data]);
+  // Search by patient name or chief complaint. The stats below always count the whole queue.
+  const matches = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    const rows = queue.data ?? [];
+    if (!term) return rows;
+    return rows.filter(
+      (s) =>
+        (s.patient?.display_name ?? "").toLowerCase().includes(term) ||
+        (s.chief_complaint?.value ?? "").toLowerCase().includes(term),
+    );
+  }, [queue.data, q]);
+  const fresh = useMemo(() => matches.filter((s) => s.status === "shared"), [matches]);
+  const attention = useMemo(() => fresh.filter((s) => s.flagged), [fresh]);
+  const regular = useMemo(() => fresh.filter((s) => !s.flagged), [fresh]);
+  const reviewed = useMemo(() => matches.filter((s) => s.status === "reviewed"), [matches]);
 
   const stats = useMemo(() => {
     const items = queue.data ?? [];
+    const allFresh = items.filter((s) => s.status === "shared");
     return [
-      { label: "New summaries", value: fresh.length, icon: Inbox },
-      { label: "Flagged (new)", value: fresh.filter((s) => s.flagged).length, icon: AlertTriangle },
+      { label: "New summaries", value: allFresh.length, icon: Inbox },
+      { label: "Needs attention", value: allFresh.filter((s) => s.flagged).length, icon: AlertTriangle },
       {
         label: "Last 24 hours",
         value: items.filter((s) => s.shared_at && now - new Date(s.shared_at).getTime() < DAY).length,
@@ -56,7 +72,7 @@ export default function DashboardPage() {
       },
       { label: "Patients", value: new Set(items.map((s) => s.patient_id)).size, icon: Users },
     ];
-  }, [queue.data, fresh, now]);
+  }, [queue.data, now]);
 
   return (
     <>
@@ -65,46 +81,98 @@ export default function DashboardPage() {
           Patient <span className="font-bold">queue</span>
         </h1>
         <p className="max-w-2xl text-muted">
-          Summaries your patients confirmed and shared. New ones come first, flagged ones (urgent, or pain 7/10 or higher)
-          at the top. Ones you marked as reviewed move to the list below. The list updates live.
+          Summaries your patients confirmed and shared. Urgent ones, or pain 7/10 or higher, come first. The list updates live.
         </p>
       </section>
 
-      <section aria-label="Queue overview" className="rounded-[2rem] bg-primary p-5 text-white shadow-lg sm:p-6">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {stats.map(({ label, value, icon: Icon }) => (
-            <div key={label} className="flex flex-col justify-between gap-6 rounded-3xl bg-white/15 p-4">
-              <span className="flex items-center gap-2 text-xs text-white/80">
-                <Icon size={15} aria-hidden /> {label}
-              </span>
-              <span className="text-3xl font-semibold tabular-nums">{queue.isLoading ? "–" : value}</span>
+      <section aria-label="Queue overview" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {stats.map(({ label, value, icon: Icon }, i) => (
+          <div
+            key={label}
+            className={cn(
+              "flex items-center gap-3 rounded-3xl bg-surface p-4 shadow-sm",
+              i === 1 && value > 0 && !queue.isLoading && "ring-2 ring-warning",
+            )}
+          >
+            <span
+              className={cn(
+                "flex h-12 w-12 shrink-0 items-center justify-center rounded-full",
+                i === 1 && value > 0 ? "bg-warning/10 text-warning" : "bg-tint text-primary-strong",
+              )}
+            >
+              <Icon size={20} aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="text-2xl font-semibold leading-none tabular-nums text-ink">{queue.isLoading ? "–" : value}</p>
+              <p className="mt-1 truncate text-xs text-muted">{label}</p>
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </section>
 
-      <section aria-labelledby="queue-heading" className="flex flex-col gap-3">
-        <h2 id="queue-heading" className="text-lg font-semibold text-ink">
-          New
-        </h2>
-        {queue.isLoading ? (
-          <LoadingState label="Loading queue…" />
-        ) : queue.isError ? (
-          <ErrorState error={queue.error} onRetry={() => queue.refetch()} />
-        ) : !fresh.length ? (
-          <EmptyState title={reviewed.length ? "You're up to date" : "No shared summaries yet"}>
-            When an assigned patient confirms and shares a summary, it appears here right away.
-          </EmptyState>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            <AnimatePresence initial={false}>
-              {fresh.map((s) => (
-                <QueueRow key={s.id} item={s} fresh={highlighted.has(s.id)} now={now} />
-              ))}
-            </AnimatePresence>
-          </ul>
-        )}
-      </section>
+      <div className="relative max-w-md">
+        <label htmlFor="queue-search" className="sr-only">
+          Search the queue by patient or complaint
+        </label>
+        <Search size={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" aria-hidden />
+        <Input
+          id="queue-search"
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search patient or complaint"
+          className="rounded-full border-line pl-11"
+        />
+      </div>
+
+      {queue.isLoading ? (
+        <LoadingState label="Loading queue…" />
+      ) : queue.isError ? (
+        <ErrorState error={queue.error} onRetry={() => queue.refetch()} />
+      ) : (
+        <>
+          {attention.length ? (
+            <section aria-labelledby="attention-heading" className="flex flex-col gap-3">
+              <h2 id="attention-heading" className="flex items-center gap-2 text-lg font-semibold text-warning">
+                <AlertTriangle size={18} aria-hidden /> Needs attention{" "}
+                <span className="font-normal text-muted">({attention.length})</span>
+              </h2>
+              <ul className="flex flex-col gap-3">
+                <AnimatePresence initial={false}>
+                  {attention.map((s) => (
+                    <QueueRow key={s.id} item={s} fresh={highlighted.has(s.id)} now={now} />
+                  ))}
+                </AnimatePresence>
+              </ul>
+            </section>
+          ) : null}
+
+          <section aria-labelledby="queue-heading" className="flex flex-col gap-3">
+            <h2 id="queue-heading" className="text-lg font-semibold text-ink">
+              New {regular.length ? <span className="font-normal text-muted">({regular.length})</span> : null}
+            </h2>
+            {!regular.length && !attention.length ? (
+              <EmptyState
+                title={q.trim() ? "No matches" : reviewed.length ? "You're up to date" : "No shared summaries yet"}
+              >
+                {q.trim()
+                  ? "No summary matches that search."
+                  : "When an assigned patient confirms and shares a summary, it appears here right away."}
+              </EmptyState>
+            ) : regular.length ? (
+              <ul className="flex flex-col gap-3">
+                <AnimatePresence initial={false}>
+                  {regular.map((s) => (
+                    <QueueRow key={s.id} item={s} fresh={highlighted.has(s.id)} now={now} />
+                  ))}
+                </AnimatePresence>
+              </ul>
+            ) : (
+              <p className="text-sm text-muted">Nothing else is waiting.</p>
+            )}
+          </section>
+        </>
+      )}
 
       {reviewed.length ? (
         <section aria-labelledby="reviewed-heading" className="flex flex-col gap-3">
