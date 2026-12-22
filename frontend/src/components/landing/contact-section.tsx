@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 const TOPICS = [
-  { value: "general", label: "General question" },
+  { value: "general", label: "General" },
   { value: "demo", label: "Book a demo" },
   { value: "feedback", label: "Feedback" },
   { value: "accessibility", label: "Accessibility" },

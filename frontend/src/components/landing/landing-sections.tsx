@@ -6,7 +6,6 @@ import {
   EyeOff,
   FileSearch,
   HeartHandshake,
-  Info,
   Languages,
   Mic,
   MicOff,
@@ -41,14 +40,7 @@ export function Hero() {
     <Section id="top" tone="tint" labelledBy="hero-heading" className="pt-12 sm:pt-16">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 lg:grid-cols-[1.05fr_0.95fr]">
         <div>
-          <p
-            role="note"
-            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 text-sm font-medium text-ink"
-          >
-            <Info size={16} className="text-primary-strong" aria-hidden />
-            Demo only, don&apos;t enter real medical information.
-          </p>
-          <h1 id="hero-heading" className="mt-6 text-5xl font-light leading-[1.05] tracking-tight text-ink sm:text-6xl">
+          <h1 id="hero-heading" className="text-5xl font-light leading-[1.05] tracking-tight text-ink sm:text-6xl">
             Say it your way.
             <br />
             <span className="font-bold">Be understood.</span>

@@ -207,7 +207,7 @@ export function PainScaleScreen() {
             <div
               key={n}
               className={cn(
-                "relative flex h-[136px] flex-col items-center justify-center gap-2 rounded-2xl border-2",
+                "relative flex h-[210px] flex-col items-center justify-center gap-3 rounded-2xl border-2",
                 selected
                   ? "border-warning bg-warning text-white ring-4 ring-warning/25"
                   : high
@@ -220,7 +220,7 @@ export function PainScaleScreen() {
                   <Check size={15} strokeWidth={3} />
                 </span>
               )}
-              <Face size={30} strokeWidth={1.9} />
+              <Face size={36} strokeWidth={1.9} />
               <span className={cn("text-[24px] font-bold", !selected && "text-ink")}>{n}</span>
             </div>
           );

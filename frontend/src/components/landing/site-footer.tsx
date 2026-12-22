@@ -35,7 +35,7 @@ const linkClass =
 export function SiteFooter() {
   return (
     <footer className="w-full bg-ink text-white">
-      <div className="mx-auto max-w-5xl px-6 pb-8 pt-14">
+      <div className="mx-auto max-w-6xl px-6 pb-8 pt-14">
         <div className="grid gap-10 md:grid-cols-[1.3fr_repeat(3,1fr)]">
           <div>
             <p className="text-2xl font-bold tracking-tight">TACIT</p>

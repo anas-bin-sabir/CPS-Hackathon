@@ -130,6 +130,10 @@ type Preferences = {
 
 "Try as patient" is `supabase.auth.signInAnonymously()`. A database trigger assigns every new guest patient to the demo doctor, so all judges share one queue.
 
+### Contact (landing page)
+
+**`POST /contact`** (no auth, 5 per 10 minutes per IP) JSON: `{ "name"?: string (≤80), "email": string, "topic": "general" | "demo" | "feedback" | "accessibility", "message": string (10–2000), "website"?: string }` → 201 `{ "ok": true }`. Stored in `public.contact_messages` (backend writes only; admins can read). `website` is a honeypot: when filled, the request is accepted and dropped. The message and email are never logged. The form asks people not to include health details.
+
 ### Health
 
 `GET /health` → `{ "status": "ok" }`. No auth. Also used to keep the Render instance warm.
