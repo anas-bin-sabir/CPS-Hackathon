@@ -275,9 +275,21 @@ export const en = {
   "history.learnedNote": "From your fixes. TACIT listens for these words next time.",
   "history.learnedHeard": "heard as “{heard}”",
   "history.learnedMissed": "was missed",
+  "needs.legend": "Anything that helps people talk with you? (optional)",
+  "needs.yesNo": "I prefer yes/no questions",
+  "needs.pictograms": "I use pictures",
+  "needs.moreTime": "I need more time",
+  "needs.writeDown": "Please write things down",
+  "needs.noteLabel": "Anything else your doctor should know",
+  "needs.noteNote": "Short note, up to 120 characters. Your doctor will see it.",
+  "settings.title": "Your settings",
+  "settings.save": "Save settings",
+  "settings.saved": "Saved.",
+  "nav.settings": "Settings",
 } as const;
 
-export type Messages = { [K in keyof typeof en]: string };
+export type Messages = { [K in keyof typeof en]: string
+};
 
 /** A dictionary key. Hooks return these so components can translate them. */
 export type MessageKey = keyof Messages;

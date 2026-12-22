@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardList, History, MessageSquareText, Shapes, type LucideIcon } from "lucide-react";
+import { ClipboardList, History, MessageSquareText, Settings, Shapes, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useT } from "@/i18n";
@@ -13,6 +13,7 @@ export const PATIENT_NAV_ITEMS: { href: string; label: MessageKey; icon: LucideI
   { href: "/pictograms", label: "nav.pictograms", icon: Shapes },
   { href: "/symptoms", label: "nav.summary", icon: ClipboardList },
   { href: "/history", label: "nav.history", icon: History },
+  { href: "/settings", label: "nav.settings", icon: Settings },
 ];
 
 export function isActive(pathname: string, href: string) {

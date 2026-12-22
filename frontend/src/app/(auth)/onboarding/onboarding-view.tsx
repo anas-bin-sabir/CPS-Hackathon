@@ -13,6 +13,7 @@ import { useInvalidateProfile, useProfile } from "@/hooks/use-profile";
 import { useT } from "@/i18n";
 import type { MessageKey } from "@/i18n/en";
 import { api } from "@/lib/api";
+import { NEED_OPTIONS, NOTE_MAX, parseNeeds, serializeNeeds } from "@/lib/communication-needs";
 import { LANGUAGES, RTL_LANGUAGES } from "@/lib/languages";
 import { cn } from "@/lib/utils";
 import { useInputSession } from "@/store/session";
@@ -30,6 +31,8 @@ const schema = z.object({
   text_size: z.enum(["normal", "large", "xlarge"]),
   high_contrast: z.boolean(),
   read_aloud: z.boolean(),
+  needs: z.array(z.string()),
+  needs_note: z.string().max(NOTE_MAX),
 });
 type FormValues = z.infer<typeof schema>;
 
@@ -79,13 +82,22 @@ function OnboardingForm() {
   return profile ? <OnboardingFormInner profile={profile} /> : null;
 }
 
-function OnboardingFormInner({ profile }: { profile: Profile }) {
+/** The same form, reached later from the Settings tab. Saves in place instead of starting the flow. */
+export function SettingsForm() {
+  const { profile } = useProfile();
+  return profile ? <OnboardingFormInner profile={profile} variant="settings" /> : null;
+}
+
+function OnboardingFormInner({ profile, variant = "onboarding" }: { profile: Profile; variant?: "onboarding" | "settings" }) {
   const router = useRouter();
   const invalidateProfile = useInvalidateProfile();
   const setStoreLanguage = useInputSession((s) => s.setLanguage);
   const [saveError, setSaveError] = useState<MessageKey | null>(null);
   const saved = useRef(false);
   const prefs = profile.preferences ?? {};
+  const settings = variant === "settings";
+  const [justSaved, setJustSaved] = useState(false);
+  const initialNeeds = parseNeeds(profile.communication_needs);
 
   const {
     register,
@@ -101,6 +113,8 @@ function OnboardingFormInner({ profile }: { profile: Profile }) {
       text_size: prefs.text_size ?? "normal",
       high_contrast: prefs.high_contrast ?? false,
       read_aloud: prefs.read_aloud ?? false,
+      needs: initialNeeds.chips,
+      needs_note: initialNeeds.note,
     },
   });
 
@@ -132,13 +146,22 @@ function OnboardingFormInner({ profile }: { profile: Profile }) {
 
   async function onSubmit(values: FormValues) {
     setSaveError(null);
-    const { display_name, ...preferences } = values;
+    setJustSaved(false);
+    const { display_name, needs, needs_note, ...preferences } = values;
     try {
-      await api.updateMe({ display_name, preferences });
+      await api.updateMe({
+        display_name,
+        preferences,
+        communication_needs: serializeNeeds(needs, needs_note),
+      });
       saved.current = true;
       setStoreLanguage(preferences.language);
       applyLanguage(preferences.language);
       await invalidateProfile();
+      if (settings) {
+        setJustSaved(true);
+        return;
+      }
       router.push(preferences.preferred_mode === "pictograms" ? "/pictograms" : "/communicate");
     } catch {
       setSaveError("onboarding.saveError");
@@ -148,13 +171,19 @@ function OnboardingFormInner({ profile }: { profile: Profile }) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary-strong rtl:tracking-normal">
-          {t("onboarding.step")}
-        </p>
-        <h1 className="text-4xl font-light leading-tight tracking-tight text-ink md:text-5xl">
-          {t("onboarding.titleA")} <span className="font-bold">{t("onboarding.titleB")}</span>
-        </h1>
-        <p className="mt-3 text-muted">{t("onboarding.changeLater")}</p>
+        {settings ? (
+          <h1 className="text-4xl font-bold leading-tight tracking-tight text-ink">{t("settings.title")}</h1>
+        ) : (
+          <>
+            <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary-strong rtl:tracking-normal">
+              {t("onboarding.step")}
+            </p>
+            <h1 className="text-4xl font-light leading-tight tracking-tight text-ink md:text-5xl">
+              {t("onboarding.titleA")} <span className="font-bold">{t("onboarding.titleB")}</span>
+            </h1>
+            <p className="mt-3 text-muted">{t("onboarding.changeLater")}</p>
+          </>
+        )}
       </div>
 
       <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="flex flex-col gap-5">
@@ -262,8 +291,57 @@ function OnboardingFormInner({ profile }: { profile: Profile }) {
           </div>
         </Card>
 
+        <Card>
+          <fieldset>
+            <legend className="text-lg font-semibold text-ink">{t("needs.legend")}</legend>
+            <Controller
+              control={control}
+              name="needs"
+              render={({ field }) => (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {NEED_OPTIONS.map((o) => {
+                    const on = field.value.includes(o.value);
+                    return (
+                      <button
+                        key={o.value}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => field.onChange(on ? field.value.filter((v) => v !== o.value) : [...field.value, o.value])}
+                        className={cn(
+                          "inline-flex min-h-12 items-center gap-2 rounded-full border-2 px-4 text-base font-medium transition",
+                          on ? "border-primary-strong bg-tint text-ink ring-2 ring-primary-strong" : "border-line bg-surface text-ink",
+                        )}
+                      >
+                        {on ? <Check size={16} strokeWidth={3} aria-hidden /> : null}
+                        {t(o.label)}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            />
+          </fieldset>
+          <label htmlFor="needs_note" className="mt-5 block text-base font-semibold text-ink">
+            {t("needs.noteLabel")}
+          </label>
+          <p id="needs_note-note" className="mt-1 text-sm text-muted">
+            {t("needs.noteNote")}
+          </p>
+          <input
+            id="needs_note"
+            dir="auto"
+            maxLength={NOTE_MAX}
+            aria-describedby="needs_note-note"
+            {...register("needs_note")}
+            className="mt-3 min-h-14 w-full rounded-2xl border border-line bg-surface px-4 py-2 text-base text-ink"
+          />
+        </Card>
+
         <p aria-live="assertive" className="min-h-6 font-medium text-warning">
           {saveError ? t(saveError) : null}
+        </p>
+        <p aria-live="polite" className="min-h-6 font-medium text-ink">
+          {justSaved ? t("settings.saved") : null}
         </p>
 
         <button
@@ -272,7 +350,7 @@ function OnboardingFormInner({ profile }: { profile: Profile }) {
           className={authPrimaryButtonClass}
         >
           {isSubmitting && <Loader2 className="animate-spin" size={20} aria-hidden />}
-          {isSubmitting ? t("onboarding.saving") : t("onboarding.save")}
+          {isSubmitting ? t("onboarding.saving") : settings ? t("settings.save") : t("onboarding.save")}
         </button>
       </form>
     </div>
