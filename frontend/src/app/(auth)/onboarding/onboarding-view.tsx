@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, Loader2, Mic, Shapes, Type, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Loader2, Mic, Shapes, Type, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -35,6 +35,9 @@ const schema = z.object({
   needs_note: z.string().max(NOTE_MAX),
 });
 type FormValues = z.infer<typeof schema>;
+
+const STEPS = ["name", "mode", "language", "display", "needs"] as const;
+type StepId = (typeof STEPS)[number];
 
 const MODES: { value: FormValues["preferred_mode"]; label: MessageKey; note: MessageKey; icon: LucideIcon }[] = [
   { value: "speech", label: "onboarding.modeSpeech", note: "onboarding.modeSpeechNote", icon: Mic },
@@ -97,12 +100,17 @@ function OnboardingFormInner({ profile, variant = "onboarding" }: { profile: Pro
   const prefs = profile.preferences ?? {};
   const settings = variant === "settings";
   const [justSaved, setJustSaved] = useState(false);
+  // The first-run flow shows one question at a time. Settings shows everything on one page.
+  const [step, setStep] = useState(0);
+  const stepRef = useRef<HTMLDivElement>(null);
+  const firstRender = useRef(true);
   const initialNeeds = parseNeeds(profile.communication_needs);
 
   const {
     register,
     control,
     handleSubmit,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -144,6 +152,28 @@ function OnboardingFormInner({ profile, variant = "onboarding" }: { profile: Pro
     [prefs.text_size, prefs.high_contrast, prefs.language],
   );
 
+  const current = STEPS[step];
+  const lastStep = settings || step === STEPS.length - 1;
+
+  // Move focus to the new question so screen readers announce it.
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    stepRef.current?.focus();
+  }, [step]);
+
+  async function onFormSubmit(values: FormValues) {
+    if (!lastStep) {
+      // The nickname is the only required field. Check it before leaving the first step.
+      if (current === "name" && !(await trigger("display_name"))) return;
+      setStep((n) => n + 1);
+      return;
+    }
+    await onSubmit(values);
+  }
+
   async function onSubmit(values: FormValues) {
     setSaveError(null);
     setJustSaved(false);
@@ -168,25 +198,8 @@ function OnboardingFormInner({ profile, variant = "onboarding" }: { profile: Pro
     }
   }
 
-  return (
-    <div className="flex flex-col gap-6">
-      <div>
-        {settings ? (
-          <h1 className="text-4xl font-bold leading-tight tracking-tight text-ink">{t("settings.title")}</h1>
-        ) : (
-          <>
-            <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary-strong rtl:tracking-normal">
-              {t("onboarding.step")}
-            </p>
-            <h1 className="text-4xl font-light leading-tight tracking-tight text-ink md:text-5xl">
-              {t("onboarding.titleA")} <span className="font-bold">{t("onboarding.titleB")}</span>
-            </h1>
-            <p className="mt-3 text-muted">{t("onboarding.changeLater")}</p>
-          </>
-        )}
-      </div>
-
-      <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="flex flex-col gap-5">
+  const sections: Record<StepId, ReactNode> = {
+    name: (
         <Card>
           <label htmlFor="display_name" className="text-lg font-semibold text-ink">
             {t("onboarding.nameLabel")}
@@ -208,7 +221,8 @@ function OnboardingFormInner({ profile, variant = "onboarding" }: { profile: Pro
             {errors.display_name?.message ? t(errors.display_name.message as MessageKey) : null}
           </p>
         </Card>
-
+    ),
+    mode: (
         <Card>
           <fieldset>
             <legend className="text-lg font-semibold text-ink">{t("onboarding.modeLegend")}</legend>
@@ -225,7 +239,8 @@ function OnboardingFormInner({ profile, variant = "onboarding" }: { profile: Pro
             </div>
           </fieldset>
         </Card>
-
+    ),
+    language: (
         <Card>
           <fieldset>
             <legend className="text-lg font-semibold text-ink">{t("onboarding.languageLegend")}</legend>
@@ -241,7 +256,9 @@ function OnboardingFormInner({ profile, variant = "onboarding" }: { profile: Pro
             </div>
           </fieldset>
         </Card>
-
+    ),
+    display: (
+      <>
         <Card>
           <fieldset>
             <legend className="text-lg font-semibold text-ink">{t("onboarding.sizeLegend")}</legend>
@@ -257,7 +274,6 @@ function OnboardingFormInner({ profile, variant = "onboarding" }: { profile: Pro
             </div>
           </fieldset>
         </Card>
-
         <Card>
           <div className="flex flex-col gap-4">
             <Controller
@@ -290,7 +306,12 @@ function OnboardingFormInner({ profile, variant = "onboarding" }: { profile: Pro
             />
           </div>
         </Card>
-
+        <p className="rounded-3xl border border-line bg-surface p-5 text-lg text-ink" dir="auto">
+          {t("onboarding.preview")}
+        </p>
+      </>
+    ),
+    needs: (
         <Card>
           <fieldset>
             <legend className="text-lg font-semibold text-ink">{t("needs.legend")}</legend>
@@ -336,6 +357,56 @@ function OnboardingFormInner({ profile, variant = "onboarding" }: { profile: Pro
             className="mt-3 min-h-14 w-full rounded-2xl border border-line bg-surface px-4 py-2 text-base text-ink"
           />
         </Card>
+    ),
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        {settings ? (
+          <h1 className="text-4xl font-bold leading-tight tracking-tight text-ink">{t("settings.title")}</h1>
+        ) : (
+          <>
+            <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary-strong rtl:tracking-normal">
+              {t("onboarding.stepOf", { n: step + 1, total: STEPS.length })}
+            </p>
+            <div
+              role="progressbar"
+              aria-valuemin={1}
+              aria-valuemax={STEPS.length}
+              aria-valuenow={step + 1}
+              aria-label={t("onboarding.stepOf", { n: step + 1, total: STEPS.length })}
+              className="mb-4 flex gap-1.5"
+            >
+              {STEPS.map((id, i) => (
+                <span key={id} className={cn("h-2 flex-1 rounded-full transition-colors", i <= step ? "bg-primary-strong" : "bg-line")} />
+              ))}
+            </div>
+            <h1 className="text-4xl font-light leading-tight tracking-tight text-ink md:text-5xl">
+              {t("onboarding.titleA")} <span className="font-bold">{t("onboarding.titleB")}</span>
+            </h1>
+            <p className="mt-3 text-muted">{t("onboarding.changeLater")}</p>
+          </>
+        )}
+      </div>
+
+      <form onSubmit={(e) => void handleSubmit(onFormSubmit)(e)} noValidate className="flex flex-col gap-5">
+        {settings ? (
+          STEPS.map((id) => (
+            <div key={id} className="flex flex-col gap-5">
+              {sections[id]}
+            </div>
+          ))
+        ) : (
+          <div
+            key={current}
+            ref={stepRef}
+            tabIndex={-1}
+            className="flex flex-col gap-5 outline-none animate-in fade-in slide-in-from-bottom-2 duration-300"
+          >
+            {sections[current]}
+          </div>
+        )}
 
         <p aria-live="assertive" className="min-h-6 font-medium text-warning">
           {saveError ? t(saveError) : null}
@@ -344,14 +415,24 @@ function OnboardingFormInner({ profile, variant = "onboarding" }: { profile: Pro
           {justSaved ? t("settings.saved") : null}
         </p>
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className={authPrimaryButtonClass}
-        >
-          {isSubmitting && <Loader2 className="animate-spin" size={20} aria-hidden />}
-          {isSubmitting ? t("onboarding.saving") : settings ? t("settings.save") : t("onboarding.save")}
-        </button>
+        <div className="flex items-center gap-3">
+          {!settings && step > 0 ? (
+            <button
+              type="button"
+              onClick={() => setStep((n) => n - 1)}
+              disabled={isSubmitting}
+              className="inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-full bg-tint px-6 text-base font-semibold text-ink ring-1 ring-line transition hover:bg-surface active:scale-[0.98]"
+            >
+              <ArrowLeft size={20} aria-hidden className="rtl:rotate-180" />
+              {t("onboarding.back")}
+            </button>
+          ) : null}
+          <button type="submit" disabled={isSubmitting} className={cn(authPrimaryButtonClass, "flex-1")}>
+            {isSubmitting && <Loader2 className="animate-spin" size={20} aria-hidden />}
+            {isSubmitting ? t("onboarding.saving") : lastStep ? (settings ? t("settings.save") : t("onboarding.save")) : t("onboarding.next")}
+            {!isSubmitting && !lastStep ? <ArrowRight size={20} aria-hidden className="rtl:rotate-180" /> : null}
+          </button>
+        </div>
       </form>
     </div>
   );
