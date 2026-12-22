@@ -1,0 +1,42 @@
+/*
+ * Fonts and line height per patient language. Geist stays first so Latin text and numbers look the
+ * same everywhere; the script font covers that script's letters. Urdu (Nastaliq) is set in
+ * globals.css. Scripts with tall marks above and below the line need more line height.
+ */
+
+html[lang="ar"] body,
+[lang="ar"] {
+  font-family: var(--font-geist-sans), var(--font-arabic), sans-serif;
+  line-height: 1.8;
+}
+
+html[lang="hi"] body,
+[lang="hi"] {
+  font-family: var(--font-geist-sans), var(--font-devanagari), sans-serif;
+  line-height: 1.75;
+}
+
+html[lang="bn"] body,
+[lang="bn"] {
+  font-family: var(--font-geist-sans), var(--font-bengali), sans-serif;
+  line-height: 1.75;
+}
+
+html[lang="pa"] body,
+[lang="pa"] {
+  font-family: var(--font-geist-sans), var(--font-gurmukhi), sans-serif;
+  line-height: 1.75;
+}
+
+html[lang="zh"] body,
+[lang="zh"] {
+  font-family:
+    var(--font-geist-sans), "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.7;
+}
+
+/* Headings in these scripts need room for marks above and below the letters. */
+html:is([lang="ar"], [lang="hi"], [lang="bn"], [lang="pa"]) :is(h1, h2, h3) {
+  line-height: 1.45;
+  letter-spacing: 0;
+}

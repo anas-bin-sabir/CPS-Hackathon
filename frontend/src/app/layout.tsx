@@ -1,6 +1,15 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Noto_Nastaliq_Urdu } from "next/font/google";
+import {
+  Geist,
+  Geist_Mono,
+  Noto_Nastaliq_Urdu,
+  Noto_Sans_Arabic,
+  Noto_Sans_Bengali,
+  Noto_Sans_Devanagari,
+  Noto_Sans_Gurmukhi,
+} from "next/font/google";
 import "./globals.css";
+import "./i18n-fonts.css";
 import { Providers } from "@/components/shared/providers";
 
 const geistSans = Geist({
@@ -22,6 +31,13 @@ const nastaliq = Noto_Nastaliq_Urdu({
   preload: false,
 });
 
+// Script fonts for the other patient languages. Not preloaded: the browser only downloads them
+// when a page uses that script. Chinese uses the phone's own CJK font.
+const arabic = Noto_Sans_Arabic({ variable: "--font-arabic", subsets: ["arabic"], weight: ["400", "600", "700"], preload: false });
+const devanagari = Noto_Sans_Devanagari({ variable: "--font-devanagari", subsets: ["devanagari"], weight: ["400", "600", "700"], preload: false });
+const bengali = Noto_Sans_Bengali({ variable: "--font-bengali", subsets: ["bengali"], weight: ["400", "600", "700"], preload: false });
+const gurmukhi = Noto_Sans_Gurmukhi({ variable: "--font-gurmukhi", subsets: ["gurmukhi"], weight: ["400", "600", "700"], preload: false });
+
 export const metadata: Metadata = {
   title: "TACIT",
   description: "AI-powered accessible patient communication",
@@ -31,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${nastaliq.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${nastaliq.variable} ${arabic.variable} ${devanagari.variable} ${bengali.variable} ${gurmukhi.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <p

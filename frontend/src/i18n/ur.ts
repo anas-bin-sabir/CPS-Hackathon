@@ -272,7 +272,7 @@ export const ur: Messages = {
   "communicate.checkMarked": "نشان والے الفاظ دیکھ لیں ({count})۔ ہمیں یقین نہیں کہ ہم نے ٹھیک سنا۔",
   "communicate.fixPart": "یہ حصہ ٹھیک کریں: {text}",
   "communicate.tapToFix": "نشان والے حصے پر ٹیپ کریں اور نیچے خانے میں ٹھیک کریں۔ آپ کی درستی سے TACIT اگلی بار آپ کو بہتر سمجھے گا۔",
-  "communicate.usedYourWords": "آپ کے سکھائے ہوئے الفاظ استعمال ہو رہے ہیں",
+  "communicate.usedYourWords": "TACIT آپ کے سکھائے ہوئے الفاظ استعمال کر رہا ہے",
   "history.learnedTitle": "TACIT نے یہ الفاظ سیکھے",
   "history.learnedNote": "آپ کی درستیوں سے۔ TACIT اگلی بار یہ الفاظ سننے کی کوشش کرے گا۔",
   "history.learnedHeard": "“{heard}” سنا گیا تھا",

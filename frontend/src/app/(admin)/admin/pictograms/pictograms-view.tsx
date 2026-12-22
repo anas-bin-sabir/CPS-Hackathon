@@ -12,6 +12,7 @@ import { api } from "@/lib/api";
 import { languageName } from "@/lib/clinical";
 import { cn } from "@/lib/utils";
 import type { Pictogram, PictogramCategory } from "@/types";
+import { LANGUAGES } from "@/lib/languages";
 
 const CATEGORIES = Object.keys(CATEGORY_LABELS) as PictogramCategory[];
 
@@ -28,9 +29,9 @@ export default function AdminPictogramsPage() {
     return g;
   }, [library.data]);
 
-  // Every language used anywhere in the library, plus English and Urdu.
+  // Every patient language offered at onboarding, plus any other language used in the library.
   const languages = useMemo(() => {
-    const set = new Set(["en", "ur"]);
+    const set = new Set<string>(LANGUAGES.map((l) => l.code));
     for (const p of library.data ?? []) for (const k of Object.keys(p.labels ?? {})) set.add(k);
     return [...set];
   }, [library.data]);
