@@ -15,7 +15,9 @@ export function authErrorMessage(error: AuthError): string {
     case "weak_password":
       return "Please choose a longer password (at least 8 characters).";
     case "email_not_confirmed":
-      return "This account still needs email confirmation. Ask the team to turn off \"Confirm email\" for the demo.";
+      // Turning off "Confirm email" in Supabase only affects new sign-ups. Accounts created before
+      // that stay unconfirmed until confirmed in the dashboard (see README, "Running locally").
+      return "This account was created before email confirmation was turned off, so it isn't confirmed yet. Use a new email, or tap Try as patient.";
     case "over_request_rate_limit":
     case "over_email_send_rate_limit":
       return "Too many attempts from this network. Please wait a little, or use Try as patient.";

@@ -115,8 +115,8 @@ function SignUpForm() {
   if (needsConfirm) {
     return (
       <AuthBanner tone="warning" icon={<CircleAlert size={20} aria-hidden />}>
-        Your account was created, but this project still asks for email confirmation. Turn off &quot;Confirm
-        email&quot; in Supabase (Authentication, Sign In / Providers, Email) so sign-up needs no email.
+        We couldn&apos;t sign you in right away. If this email was used before email confirmation was turned off,
+        that account isn&apos;t confirmed yet. Use a new email, or go back and tap Try as patient.
       </AuthBanner>
     );
   }

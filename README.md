@@ -84,7 +84,7 @@ Browsers read through Supabase under RLS and never write directly. All writes an
 
 ### Running locally
 
-1. Create a free Supabase project. Apply `supabase/migrations/*` and `supabase/seed.sql` (`supabase link` then `supabase db push`, or paste them into the SQL editor). Under Authentication → Sign In / Providers, enable anonymous sign-ins, and under Email turn off **Confirm email** (so sign-up sends no email).
+1. Create a free Supabase project. Apply `supabase/migrations/*` and `supabase/seed.sql` (`supabase link` then `supabase db push`, or paste them into the SQL editor). Under Authentication → Sign In / Providers, enable anonymous sign-ins, and under Email turn off **Confirm email** (so sign-up sends no email). Accounts created while it was on stay unconfirmed; confirm them once in the SQL editor: `update auth.users set email_confirmed_at = now() where email_confirmed_at is null and email is not null;`
 2. Backend: copy `backend/.env.example` to `backend/.env` and fill it in, then see [`backend/README.md`](backend/README.md). For MedGemma, set up the Space in [`medgemma-space/README.md`](medgemma-space/README.md); without it, structuring falls back to Gemini.
 3. Frontend: copy `frontend/.env.example` to `frontend/.env.local`, then `cd frontend && pnpm install && pnpm dev`.
 4. Make yourself an admin once, in the Supabase SQL editor: `update public.profiles set role = 'admin' where id = '<your user id>';`
