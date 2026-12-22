@@ -318,5 +318,7 @@ export const pt: Messages = {
   "shell.guestTitle": "Sair desta conta de convidado?",
   "shell.guestBody": "Contas de convidado não têm senha, então você não poderá voltar a esta. Os resumos que você já enviou ficam com seu médico.",
   "shell.privacyNote": "Nada chega ao seu médico até você confirmar.",
+  "shell.themeDark": "Mudar para modo escuro",
+  "shell.themeLight": "Mudar para modo claro",
   "common.cancel": "Cancelar",
 };

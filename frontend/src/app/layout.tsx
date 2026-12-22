@@ -11,6 +11,7 @@ import {
 import "./globals.css";
 import "./i18n-fonts.css";
 import { Providers } from "@/components/shared/providers";
+import { THEME_INIT_SCRIPT } from "@/hooks/use-theme";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -47,14 +48,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      // The theme script below adds the `dark` class before React hydrates.
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${nastaliq.variable} ${arabic.variable} ${devanagari.variable} ${bengali.variable} ${gurmukhi.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <p
           role="note"
           lang="en"
           dir="ltr"
-          className="bg-ink px-4 py-2 text-center text-sm font-medium text-white"
+          className="bg-night px-4 py-2 text-center text-sm font-medium text-white"
         >
           Demo only, don&apos;t enter real medical information.
         </p>

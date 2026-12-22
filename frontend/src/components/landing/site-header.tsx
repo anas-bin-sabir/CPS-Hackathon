@@ -1,5 +1,6 @@
 import { GuestHeaderButton } from "@/components/landing/demo-buttons";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 
 export const NAV = [
   { href: "#problem", label: "Why TACIT" },
@@ -15,7 +16,7 @@ const navLink =
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-line/70 bg-[#eef3fd]/90 backdrop-blur-md [html[data-contrast=high]_&]:border-ink [html[data-contrast=high]_&]:bg-background [html[data-contrast=high]_&]:backdrop-blur-none">
+    <header className="sticky top-0 z-40 w-full border-b border-line/70 bg-tint/90 backdrop-blur-md [html[data-contrast=high]_&]:border-ink [html[data-contrast=high]_&]:bg-background [html[data-contrast=high]_&]:backdrop-blur-none">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-6 py-2">
         <Link
           href="/"
@@ -38,6 +39,7 @@ export function SiteHeader() {
           </ul>
         </nav>
         <div className="ms-auto flex items-center gap-2">
+          <ThemeToggle />
           <Link
             href="/login"
             className="hidden min-h-12 items-center rounded-full px-5 text-sm font-semibold text-ink ring-1 ring-line transition hover:bg-surface focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring sm:inline-flex"

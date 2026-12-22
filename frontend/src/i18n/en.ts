@@ -319,6 +319,8 @@ export const en = {
   "shell.guestTitle": "Sign out of this guest account?",
   "shell.guestBody": "Guest accounts have no password, so you can't come back to this one. Summaries you already sent stay with your doctor.",
   "shell.privacyNote": "Nothing reaches your doctor until you confirm it.",
+  "shell.themeDark": "Switch to dark mode",
+  "shell.themeLight": "Switch to light mode",
   "common.cancel": "Cancel",
 } as const;
 

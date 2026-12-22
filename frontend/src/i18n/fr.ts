@@ -318,5 +318,7 @@ export const fr: Messages = {
   "shell.guestTitle": "Se déconnecter de ce compte invité ?",
   "shell.guestBody": "Les comptes invités n'ont pas de mot de passe : vous ne pourrez pas revenir sur celui-ci. Les résumés déjà envoyés restent chez votre médecin.",
   "shell.privacyNote": "Rien n'arrive à votre médecin tant que vous ne l'avez pas confirmé.",
+  "shell.themeDark": "Passer en mode sombre",
+  "shell.themeLight": "Passer en mode clair",
   "common.cancel": "Annuler",
 };

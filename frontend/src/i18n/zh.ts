@@ -318,5 +318,7 @@ export const zh: Messages = {
   "shell.guestTitle": "要退出这个访客账户吗？",
   "shell.guestBody": "访客账户没有密码，退出后无法再回到这个账户。已经发送的摘要会保留在医生那里。",
   "shell.privacyNote": "在您确认之前，任何内容都不会发给医生。",
+  "shell.themeDark": "切换到深色模式",
+  "shell.themeLight": "切换到浅色模式",
   "common.cancel": "取消",
 };

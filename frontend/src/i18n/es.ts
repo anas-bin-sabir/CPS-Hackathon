@@ -318,5 +318,7 @@ export const es: Messages = {
   "shell.guestTitle": "¿Cerrar sesión de esta cuenta de invitado?",
   "shell.guestBody": "Las cuentas de invitado no tienen contraseña, así que no podrás volver a esta. Los resúmenes que ya enviaste se quedan con tu médico.",
   "shell.privacyNote": "Nada llega a tu médico hasta que lo confirmes.",
+  "shell.themeDark": "Cambiar a modo oscuro",
+  "shell.themeLight": "Cambiar a modo claro",
   "common.cancel": "Cancelar",
 };

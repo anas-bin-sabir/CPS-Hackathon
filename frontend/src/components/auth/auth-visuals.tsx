@@ -15,7 +15,7 @@ function SummaryPreview() {
   return (
     <div className="relative z-10 mx-auto w-full max-w-sm rounded-[1.75rem] bg-white/10 p-4 ring-1 ring-white/25 backdrop-blur-md">
       <div className="mb-3 flex items-center justify-between">
-        <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-ink">
+        <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-sm font-semibold text-ink">
           <MessageSquareText size={16} className="text-primary-strong" /> Summary
         </span>
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-primary-strong">

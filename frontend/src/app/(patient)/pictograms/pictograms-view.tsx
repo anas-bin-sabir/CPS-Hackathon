@@ -35,7 +35,7 @@ function painNumber(p: Pictogram): number {
 
 function SelectedBadge() {
   return (
-    <span aria-hidden className="absolute end-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-ink text-white">
+    <span aria-hidden className="absolute end-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-night text-white">
       <Check size={16} strokeWidth={3} />
     </span>
   );

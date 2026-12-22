@@ -159,7 +159,7 @@ export function WhiteboardScreen() {
           <Undo2 size={20} />
         </span>
         <span className="mt-auto h-7 w-7 rounded-full bg-primary-strong ring-2 ring-offset-2 ring-primary-strong" />
-        <span className="h-7 w-7 rounded-full bg-ink" />
+        <span className="h-7 w-7 rounded-full bg-night" />
         <span className="h-7 w-7 rounded-full bg-warning" />
       </div>
       <div className="relative flex-1 overflow-hidden rounded-[1.4rem] border-2 border-line bg-surface">
@@ -168,20 +168,20 @@ export function WhiteboardScreen() {
           {/* head and shoulders */}
           <path
             d="M300 70c-48 0-80 38-80 86 0 50 34 90 80 90s80-40 80-90c0-48-32-86-80-86Z"
-            stroke="#0b1330"
+            className="stroke-ink"
             strokeWidth="5"
           />
-          <path d="M190 360c6-60 54-96 110-96s104 36 110 96" stroke="#0b1330" strokeWidth="5" />
+          <path d="M190 360c6-60 54-96 110-96s104 36 110 96" className="stroke-ink" strokeWidth="5" />
           {/* where it hurts */}
-          <path d="M266 108c10-10 24-14 34-14s24 4 34 14" stroke="#b54708" strokeWidth="6" />
-          <path d="M262 100l-10-14M300 88V70M338 100l10-14" stroke="#b54708" strokeWidth="5" />
+          <path d="M266 108c10-10 24-14 34-14s24 4 34 14" className="stroke-warning" strokeWidth="6" />
+          <path d="M262 100l-10-14M300 88V70M338 100l10-14" className="stroke-warning" strokeWidth="5" />
           {/* arrow + note */}
-          <path d="M470 90c-40-6-80 0-112 18" stroke="#2f55e8" strokeWidth="5" />
-          <path d="M366 94l-10 16 18 2" stroke="#2f55e8" strokeWidth="5" />
-          <text x="430" y="70" fill="#2f55e8" fontSize="30" fontFamily="var(--font-geist-sans)" fontWeight="700">
+          <path d="M470 90c-40-6-80 0-112 18" className="stroke-primary-strong" strokeWidth="5" />
+          <path d="M366 94l-10 16 18 2" className="stroke-primary-strong" strokeWidth="5" />
+          <text x="430" y="70" className="fill-primary-strong" fontSize="30" fontFamily="var(--font-geist-sans)" fontWeight="700">
             hurts here
           </text>
-          <text x="436" y="108" fill="#2f55e8" fontSize="24" fontFamily="var(--font-geist-sans)">
+          <text x="436" y="108" className="fill-primary-strong" fontSize="24" fontFamily="var(--font-geist-sans)">
             since 2 days
           </text>
         </svg>
@@ -216,7 +216,7 @@ export function PainScaleScreen() {
               )}
             >
               {selected && (
-                <span className="absolute -top-3 flex h-7 w-7 items-center justify-center rounded-full bg-ink text-white">
+                <span className="absolute -top-3 flex h-7 w-7 items-center justify-center rounded-full bg-night text-white">
                   <Check size={15} strokeWidth={3} />
                 </span>
               )}

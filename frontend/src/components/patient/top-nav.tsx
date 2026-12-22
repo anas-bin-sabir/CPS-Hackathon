@@ -3,20 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ProfileMenu } from "@/components/shared/profile-menu";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { PATIENT_NAV_ITEMS, isActive } from "./bottom-nav";
 
 /**
- * Sticky top tabs for patient screens on tablets (md to lg), with the account menu.
- * Phones use PatientBottomNav; laptops (lg+) use the AppShell sidebar and header. Logical spacing (ms-*) keeps the layout mirrored in Urdu.
+ * Sticky top bar for patient screens below lg: brand, theme toggle and account menu (Settings,
+ * Sign out). Tablets (md+) also get the section tabs here; phones keep them in PatientBottomNav.
+ * Laptops (lg+) use the AppShell sidebar and header. Logical spacing (ms-*) mirrors it in Urdu.
  */
 export function PatientTopNav() {
   const pathname = usePathname();
   const t = useT();
   return (
-    <header className="sticky top-0 z-40 hidden border-b border-line bg-surface/95 backdrop-blur md:block lg:hidden">
-      <div className="mx-auto flex w-full max-w-5xl items-center gap-6 px-6 py-2">
+    <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur lg:hidden">
+      <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 py-2 md:px-6">
         <Link
           href={PATIENT_NAV_ITEMS[0].href}
           lang="en"
@@ -24,7 +26,7 @@ export function PatientTopNav() {
         >
           TACIT
         </Link>
-        <nav aria-label={t("nav.aria")} className="ms-auto min-w-0 overflow-x-auto">
+        <nav aria-label={t("nav.aria")} className="ms-auto hidden min-w-0 overflow-x-auto md:block">
           <ul className="flex items-center gap-1">
             {/* Settings is in the account menu here, which keeps the bar on one line. */}
             {PATIENT_NAV_ITEMS.filter((i) => i.href !== "/settings").map(({ href, label, icon: Icon }) => {
@@ -47,7 +49,10 @@ export function PatientTopNav() {
             })}
           </ul>
         </nav>
-        <ProfileMenu section="patient" showName={false} />
+        <div className="ms-auto flex shrink-0 items-center gap-1 md:ms-0">
+          <ThemeToggle translate />
+          <ProfileMenu section="patient" showName={false} />
+        </div>
       </div>
     </header>
   );

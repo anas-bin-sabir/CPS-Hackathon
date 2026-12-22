@@ -65,7 +65,7 @@ export function Hero() {
         >
           <div aria-hidden>
             <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-ink">
+              <span className="inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-sm font-semibold text-ink">
                 <UserRound size={16} className="text-primary-strong" /> Amna&apos;s summary
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-sm font-medium [html[data-contrast=high]_&]:bg-ink">
@@ -83,7 +83,7 @@ export function Hero() {
                 </div>
               ))}
             </div>
-            <div className="mt-4 rounded-3xl bg-white p-4 text-ink">
+            <div className="mt-4 rounded-3xl bg-surface p-4 text-ink">
               <p className="text-xs font-medium text-muted">In her own words</p>
               <p
                 lang="ur"

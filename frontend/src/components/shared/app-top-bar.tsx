@@ -13,6 +13,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { ProfileMenu } from "@/components/shared/profile-menu";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { cn } from "@/lib/utils";
 
 type NavLink = { href: string; label: string; icon: LucideIcon };
@@ -97,6 +98,7 @@ export function AppTopBar({ section }: { section: "doctor" | "admin" }) {
         </Link>
 
         <div className="ml-auto flex items-center gap-2 sm:order-3">
+          <ThemeToggle />
           <ProfileMenu section={section} showName={false} />
         </div>
 

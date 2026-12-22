@@ -19,7 +19,7 @@ export function TabletFrame({ width, app, children }: { width: number; app: stri
   const scale = inner / SCREEN_W;
   return (
     <div
-      className="rounded-[2.2rem] bg-ink shadow-[0_30px_60px_-20px_rgba(11,19,48,0.45)] [html[data-contrast=high]_&]:shadow-none"
+      className="rounded-[2.2rem] bg-night shadow-[0_30px_60px_-20px_rgba(11,19,48,0.45)] [html[data-contrast=high]_&]:shadow-none"
       style={{ width, padding: BEZEL }}
     >
       <div
@@ -27,7 +27,7 @@ export function TabletFrame({ width, app, children }: { width: number; app: stri
         style={{ width: inner, height: totalH * scale }}
       >
         <div
-          className="absolute start-0 top-0 flex origin-top-left flex-col bg-[linear-gradient(180deg,#eaf1fd_0%,#dfe7fa_100%)] [html[data-contrast=high]_&]:bg-surface"
+          className="absolute start-0 top-0 flex origin-top-left flex-col bg-[linear-gradient(180deg,#eaf1fd_0%,#dfe7fa_100%)] dark:bg-[linear-gradient(180deg,#0b1328_0%,#0a1022_100%)] [html[data-contrast=high]_&]:bg-surface"
           style={{ width: SCREEN_W, height: totalH, transform: `scale(${scale})` }}
         >
           <div

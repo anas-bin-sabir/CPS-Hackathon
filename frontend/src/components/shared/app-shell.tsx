@@ -9,6 +9,7 @@ import type { MessageKey } from "@/i18n/en";
 import { cn } from "@/lib/utils";
 import { SHELL_SECTIONS, activeItem, isActivePath, type ShellSection } from "./nav-config";
 import { ProfileMenu } from "./profile-menu";
+import { ThemeToggle } from "./theme-toggle";
 
 // Collapsed state is remembered per browser. Read through useSyncExternalStore so the server
 // render (expanded) and the first client render agree, then the saved value applies.
@@ -170,6 +171,7 @@ export function AppShell({
                 {t("common.tellUs")}
               </Link>
             ) : null}
+            <ThemeToggle translate={config.translated} />
             <ProfileMenu section={section} />
           </div>
         </header>

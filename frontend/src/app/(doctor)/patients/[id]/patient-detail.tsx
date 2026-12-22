@@ -167,14 +167,14 @@ export function PatientDetail() {
                     </span>
                     <ReviewStatusBadge
                       status={s.status}
-                      className={cn("w-fit", active && "bg-white text-ink")}
+                      className={cn("w-fit", active && "bg-surface text-ink")}
                     />
                     {s.urgent || (s.max_pain ?? 0) >= 7 ? (
                       <FlagBadges
                         urgent={s.urgent}
                         maxPain={s.max_pain}
                         showLowPain={false}
-                        className={active ? "[&>span]:bg-white [&>span]:text-ink" : undefined}
+                        className={active ? "[&>span]:bg-surface [&>span]:text-ink" : undefined}
                       />
                     ) : null}
                   </Link>

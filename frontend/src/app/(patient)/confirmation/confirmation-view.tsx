@@ -172,7 +172,7 @@ function ConfirmBody({ summary }: { summary: Summary }) {
     <>
       <SummaryLabels summary={summary} />
 
-      <div className="sticky top-2 z-30 rounded-full bg-surface/95 px-4 py-3 shadow-md ring-1 ring-line backdrop-blur md:top-20">
+      <div className="sticky top-20 z-30 rounded-full bg-surface/95 px-4 py-3 shadow-md ring-1 ring-line backdrop-blur">
         <div
           role="progressbar"
           aria-valuemin={0}
@@ -199,7 +199,7 @@ function ConfirmBody({ summary }: { summary: Summary }) {
       {speaker.supported && (
         <div className="flex flex-wrap items-center gap-2">
           {speaker.speaking ? (
-            <button type="button" onClick={speaker.stop} className={`${pill} bg-ink text-white`}>
+            <button type="button" onClick={speaker.stop} className={`${pill} bg-night text-white`}>
               <Square size={16} aria-hidden /> {t("common.stopReading")}
             </button>
           ) : speaker.hasVoice(lang) ? (

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Dark mode follows the `dark` class on <html> (set by the theme toggle), not the OS setting alone. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Theme from the reference image: pale blue-lavender background, white rounded cards,
    royal blue primary, near-black navy text, muted slate-blue secondary text. */
 :root {
@@ -37,8 +40,52 @@
   --urgent: #d92d20;
   --info: #1565f0;
   --sample: #7a3e9d;
+  /* Always-dark chrome: demo banner, footer, device frames. Stays dark in both themes. */
+  --night: #0b1330;
+  --page-from: #eaf1fd;
+  --page-to: #dbe5f8;
 
   --base-font-size: 16px;
+  color-scheme: light;
+}
+
+/* Dark theme: deep navy surfaces, the same royal blue, lighter text. Must come before
+   high contrast so high contrast still wins when both are on. */
+html.dark {
+  --background: #0a1124;
+  --foreground: #e6ecfa;
+  --card: #121a33;
+  --card-foreground: #e6ecfa;
+  --popover: #121a33;
+  --popover-foreground: #e6ecfa;
+  --primary: #4c7dff;
+  --primary-foreground: #ffffff;
+  --secondary: #1a2442;
+  --secondary-foreground: #e6ecfa;
+  --muted: #1a2442;
+  --muted-foreground: #9fb0d4;
+  --accent: #1a2442;
+  --accent-foreground: #e6ecfa;
+  --destructive: #ff6b5e;
+  --border: #26324f;
+  --input: #26324f;
+  --ring: #7b9cff;
+
+  --surface: #121a33;
+  --primary-strong: #4269f5;
+  --ink: #e6ecfa;
+  --muted-text: #9fb0d4;
+  --line: #26324f;
+  --tint: #1a2442;
+  --success: #3ccb8f;
+  --warning: #f5a35c;
+  --urgent: #ff6b5e;
+  --info: #6ea1ff;
+  --sample: #c48ae6;
+  --night: #050915;
+  --page-from: #0b1328;
+  --page-to: #0a1022;
+  color-scheme: dark;
 }
 
 /* High-contrast mode (patient preference). Solid colors, no translucency. */
@@ -54,6 +101,26 @@ html[data-contrast="high"] {
   --border: #000000;
   --tint: #ffffff;
   --ring: #000000;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --muted: #ffffff;
+  --muted-foreground: #1a1a1a;
+  --secondary: #ffffff;
+  --accent: #ffffff;
+  --foreground: #000000;
+  --card-foreground: #000000;
+  --popover-foreground: #000000;
+  --secondary-foreground: #000000;
+  --accent-foreground: #000000;
+  --destructive: #b42318;
+  --urgent: #b42318;
+  --success: #0b6b4c;
+  --warning: #93370d;
+  --info: #0033cc;
+  --sample: #5e2c7c;
+  --night: #000000;
+  color-scheme: light;
 }
 html[data-contrast="high"] body {
   background: #ffffff;
@@ -101,6 +168,7 @@ html {
   --color-urgent: var(--urgent);
   --color-info: var(--info);
   --color-sample: var(--sample);
+  --color-night: var(--night);
 
   --radius-sm: calc(var(--radius) - 0.75rem);
   --radius-md: calc(var(--radius) - 0.5rem);
@@ -112,7 +180,7 @@ html {
 }
 
 body {
-  background: linear-gradient(180deg, #eaf1fd 0%, #dbe5f8 100%) fixed;
+  background: linear-gradient(180deg, var(--page-from) 0%, var(--page-to) 100%) fixed;
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }

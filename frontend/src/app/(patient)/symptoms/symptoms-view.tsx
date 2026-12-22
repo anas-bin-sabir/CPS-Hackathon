@@ -320,7 +320,7 @@ function Editable({ summary }: { summary: Summary }) {
       <SummaryLabels summary={summary} />
 
       {speaker.speaking && (
-        <button type="button" onClick={speaker.stop} className={`${pill} self-start bg-ink text-white`}>
+        <button type="button" onClick={speaker.stop} className={`${pill} self-start bg-night text-white`}>
           <Square size={16} aria-hidden /> {t("common.stopReading")}
         </button>
       )}

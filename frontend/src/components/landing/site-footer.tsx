@@ -34,7 +34,7 @@ const linkClass =
 
 export function SiteFooter() {
   return (
-    <footer className="w-full bg-ink text-white">
+    <footer className="w-full bg-night text-white">
       <div className="mx-auto max-w-6xl px-6 pb-8 pt-14">
         <div className="grid gap-10 md:grid-cols-[1.3fr_repeat(3,1fr)]">
           <div>
@@ -76,7 +76,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-col gap-2 border-t border-white/15 pt-6 text-sm text-white/60 sm:flex-row sm:items-center sm:justify-between [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:text-white">
-          <p>© 2026 TACIT. Built for a hackathon.</p>
+          <p>© 2026 TACIT.</p>
           <p>Pictograms: Sergio Palao, ARASAAC, CC BY-NC-SA.</p>
         </div>
       </div>

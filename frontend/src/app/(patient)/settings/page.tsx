@@ -8,7 +8,7 @@ export default function Page() {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
       <SettingsForm />
-      {/* Phones have no header, so sign out lives here. Tablets and laptops use the account menu. */}
+      {/* Also in the account menu; kept here on phones, where Settings is the usual place to look. */}
       <PatientSignOutButton className="mt-8 w-full md:hidden" />
     </main>
   );

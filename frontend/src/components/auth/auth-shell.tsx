@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { cn } from "@/lib/utils";
 
 /**
@@ -35,11 +36,13 @@ export function AuthShell({
       >
         <div
           className={cn(
-            "flex flex-col px-5 sm:px-8 md:px-12",
+            "relative flex flex-col px-5 sm:px-8 md:px-12",
             compact ? "py-6 md:py-7" : "min-h-[32rem] py-7 md:py-10",
             wide ? "md:flex-[1.4]" : "flex-1",
           )}
         >
+          {/* Labelled in the patient's language once they have one (onboarding); English before sign-in. */}
+          <ThemeToggle translate className="absolute end-3 top-3" />
           <AuthBrand compact={compact} />
           <div className={cn("w-full md:mx-0", wide ? "max-w-xl" : "max-w-md")}>{children}</div>
           {footer && (

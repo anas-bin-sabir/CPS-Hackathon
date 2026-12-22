@@ -318,5 +318,7 @@ export const so: Messages = {
   "shell.guestTitle": "Ma ka baxaysaa akoonkan martida?",
   "shell.guestBody": "Akoonnada martida ma laha erey sir ah, markaa dib ugu soo laaban maysid. Warbixinnada aad horay u dirtay waxay la joogayaan dhakhtarkaaga.",
   "shell.privacyNote": "Waxba ma gaaraan dhakhtarkaaga ilaa aad xaqiijiso.",
+  "shell.themeDark": "U beddel habka madow",
+  "shell.themeLight": "U beddel habka iftiinka",
   "common.cancel": "Jooji",
 };

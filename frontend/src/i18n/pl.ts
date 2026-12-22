@@ -318,5 +318,7 @@ export const pl: Messages = {
   "shell.guestTitle": "Wylogować się z konta gościa?",
   "shell.guestBody": "Konto gościa nie ma hasła, więc nie da się do niego wrócić. Wysłane podsumowania zostaną u lekarza.",
   "shell.privacyNote": "Nic nie trafia do lekarza, dopóki tego nie potwierdzisz.",
+  "shell.themeDark": "Włącz tryb ciemny",
+  "shell.themeLight": "Włącz tryb jasny",
   "common.cancel": "Anuluj",
 };
