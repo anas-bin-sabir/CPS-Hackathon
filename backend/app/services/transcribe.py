@@ -47,6 +47,10 @@ _LANG_NAMES = {
 UNSURE_AVG_LOGPROB = -0.7
 UNSURE_NO_SPEECH = 0.5
 UNSURE_COMPRESSION = 2.4
+# Whisper writes plausible phrases ("Thank you for watching") over silence. A segment that is very
+# likely not speech AND low confidence is dropped, never shown, so noise can't become a symptom.
+HALLUCINATED_NO_SPEECH = 0.8
+HALLUCINATED_AVG_LOGPROB = -1.0
 
 
 @dataclass
@@ -79,6 +83,8 @@ def segments_from(resp: Any) -> list[Segment]:
         no_speech = _get(seg, "no_speech_prob", 0.0) or 0.0
         compression = _get(seg, "compression_ratio", 0.0) or 0.0
         unsure = logprob < UNSURE_AVG_LOGPROB or no_speech > UNSURE_NO_SPEECH or compression > UNSURE_COMPRESSION
+        if no_speech > HALLUCINATED_NO_SPEECH and logprob < HALLUCINATED_AVG_LOGPROB:
+            continue
         out.append(Segment(text=text, unsure=bool(unsure)))
     return out
 
@@ -133,11 +139,16 @@ async def transcribe_audio(
                 **kwargs,
             )
         text = (getattr(resp, "text", "") or "").strip()
-        if not text:
-            raise ValueError("empty transcript")
         # `language` isn't a declared field on Transcription; verbose_json returns it as an extra.
         lang = _iso_language(getattr(resp, "language", None), kwargs.get("language"))
         segments = segments_from(resp)
+        if _get(resp, "segments", None):
+            # Rebuild the text from the segments that survived, so dropped noise is not shown.
+            text = " ".join(sg.text for sg in segments)
+        if not text:
+            # Heard nothing: say so. Never replace a real recording with the sample sentence.
+            log.info("transcribe provider=groq status=no-speech")
+            return Transcript("", lang, "groq")
         log.info(
             "transcribe provider=groq status=ok ms=%d segments=%d unsure=%d hint=%s",
             (time.monotonic() - start) * 1000,
