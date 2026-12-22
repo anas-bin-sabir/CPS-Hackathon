@@ -6,7 +6,7 @@ export function homeRouteFor(profile: Pick<Profile, "role" | "preferences">): st
     case "doctor":
       return "/dashboard";
     case "admin":
-      return "/admin/users";
+      return "/admin/dashboard";
     default: {
       const prefs = profile.preferences ?? {};
       return Object.keys(prefs).length === 0 ? "/onboarding" : "/communicate";

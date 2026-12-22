@@ -10,20 +10,12 @@ import { useSignOut } from "@/hooks/use-sign-out";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { SHELL_SECTIONS, type ShellSection } from "./nav-config";
+import { UserAvatar, avatarUrlFrom } from "./user-avatar";
 
 const STAFF_ROLE: Record<Exclude<ShellSection, "patient">, string> = {
   doctor: "Doctor",
   admin: "Administrator",
 };
-
-function initials(name: string | undefined) {
-  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  // Array.from keeps a non-Latin first letter (or an emoji) in one piece.
-  const first = Array.from(parts[0])[0] ?? "";
-  const second = parts.length > 1 ? (Array.from(parts[parts.length - 1])[0] ?? "") : "";
-  return (first + second).toUpperCase();
-}
 
 /**
  * Avatar button that opens the account menu: who is signed in, Settings and Sign out.
@@ -41,6 +33,7 @@ export function ProfileMenu({ section, showName = true }: { section: ShellSectio
   const role =
     section === "patient" ? (isGuest ? t("shell.roleGuest") : t("shell.rolePatient")) : STAFF_ROLE[section];
   const name = profile?.display_name || role;
+  const avatar = avatarUrlFrom(session);
 
   function onSignOut() {
     if (isGuest) setConfirmGuest(true);
@@ -57,12 +50,7 @@ export function ProfileMenu({ section, showName = true }: { section: ShellSectio
           aria-label={t("shell.accountMenu")}
           className="group inline-flex h-12 items-center gap-2 rounded-full p-1 pe-2 text-ink transition hover:bg-tint data-[popup-open]:bg-tint"
         >
-          <span
-            aria-hidden
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-strong text-sm font-semibold text-white"
-          >
-            {initials(profile?.display_name)}
-          </span>
+          <UserAvatar name={profile?.display_name} src={avatar} size={40} />
           {showName ? (
             <span className="hidden max-w-36 truncate text-sm font-medium xl:inline rtl:leading-[2.2]" dir="auto">
               {name}
@@ -74,12 +62,7 @@ export function ProfileMenu({ section, showName = true }: { section: ShellSectio
           <Menu.Positioner side="bottom" align="end" sideOffset={8} className="z-50 outline-none">
             <Menu.Popup className="w-72 max-w-[calc(100vw-2rem)] origin-[var(--transform-origin)] rounded-2xl border border-line bg-surface p-2 text-ink shadow-xl outline-none transition-[opacity,scale] duration-150 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
               <div className="flex items-center gap-3 px-3 py-3">
-                <span
-                  aria-hidden
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-tint text-sm font-semibold text-primary-strong"
-                >
-                  {initials(profile?.display_name)}
-                </span>
+                <UserAvatar name={profile?.display_name} src={avatar} size={44} tone="soft" />
                 <div className="min-w-0">
                   <p className="truncate font-semibold rtl:leading-[2.2]" dir="auto">
                     {name}

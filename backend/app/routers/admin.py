@@ -4,16 +4,14 @@ Every write records an audit entry. audit_log.target_id is a uuid column, so pic
 (text ids) are logged without a target id.
 """
 
-import asyncio
 import logging
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
 from postgrest.exceptions import APIError
-from postgrest.types import CountMethod
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.auth import CurrentUser, require_admin
@@ -97,9 +95,6 @@ class PictogramPatch(BaseModel):
         if "en" not in out:
             raise ValueError("An English label is required")
         return out
-
-
-SUMMARY_STATUSES = ("draft", "processing", "failed", "awaiting_confirmation", "confirmed", "shared", "reviewed")
 
 
 def _now() -> str:
@@ -299,37 +294,19 @@ async def upsert_pictogram(
 
 
 @router.get("/stats")
-async def stats(_admin: CurrentUser = Depends(require_admin)) -> dict:
-    """Counts for the admin overview. Row counts and dates only: no summary content leaves this route."""
+async def stats(
+    days: int = Query(30, ge=1, le=365),
+    _admin: CurrentUser = Depends(require_admin),
+) -> dict:
+    """Numbers for the admin dashboard: counts and per-day series only.
+
+    Computed by public.admin_overview() in the database, which reads metadata columns only, so no
+    summary content, user id or row id reaches this route.
+    """
     db = await get_db()
-
-    async def count_status(s: str) -> int:
-        res = await db.table("summaries").select("id", count=CountMethod.exact, head=True).eq("status", s).execute()
-        return res.count or 0
-
-    async def count_flagged_waiting() -> int:
-        res = await (
-            db.table("summaries")
-            .select("id", count=CountMethod.exact, head=True)
-            .eq("status", "shared")
-            .eq("flagged", True)
-            .execute()
-        )
-        return res.count or 0
-
-    since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
-
-    async def shared_dates() -> list[str]:
-        res = await db.table("summaries").select("shared_at").gte("shared_at", since).limit(5000).execute()
-        return [r["shared_at"] for r in res.data or [] if r.get("shared_at")]
-
-    counts, flagged, dates = await asyncio.gather(
-        asyncio.gather(*(count_status(s) for s in SUMMARY_STATUSES)),
-        count_flagged_waiting(),
-        shared_dates(),
-    )
-    return {
-        "summaries_by_status": dict(zip(SUMMARY_STATUSES, counts)),
-        "flagged_waiting": flagged,
-        "shared_last_7_days": sorted(dates),
-    }
+    try:
+        res = await db.rpc("admin_overview", {"p_days": days}).execute()
+    except APIError as e:
+        log.exception("admin_overview failed")
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Dashboard numbers are unavailable") from e
+    return res.data or {}

@@ -4,6 +4,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { apiBaseUrl } from "@/lib/api-url";
 import { getSupabase } from "@/lib/supabase";
 import type {
+  AdminStats,
   DoctorSummary,
   RedFlag,
   ItemConfirmation,
@@ -174,6 +175,7 @@ export const api = {
   suspend: (id: string, suspended: boolean) =>
     request<Profile>(`/admin/users/${id}/suspend`, { method: "POST", body: json({ suspended }) }),
   deleteUser: (id: string) => request<void>(`/admin/users/${id}`, { method: "DELETE" }),
+  adminStats: (days: number) => request<AdminStats>(`/admin/stats?days=${days}`),
   approveDoctor: (id: string, approved: boolean) =>
     request<Profile>(`/admin/doctors/${id}/approve`, { method: "POST", body: json({ approved }) }),
   assign: (doctor_id: string, patient_id: string) =>

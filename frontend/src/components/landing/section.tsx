@@ -25,7 +25,7 @@ export function Section({
       aria-labelledby={labelledBy}
       className={cn(
         "relative w-full scroll-mt-20 py-20 sm:py-24 [html[data-contrast=high]_&]:bg-background",
-        tone === "tint" ? "bg-[linear-gradient(180deg,#eef3fd_0%,#e7e9fb_55%,#eef3fd_100%)] dark:bg-[linear-gradient(180deg,#0b1328_0%,#10183a_55%,#0b1328_100%)]" : "bg-surface",
+        tone === "tint" ? "bg-[linear-gradient(180deg,#eef3fd_0%,#e7e9fb_55%,#eef3fd_100%)] dark:bg-[linear-gradient(180deg,#16171b_0%,#1b1d22_55%,#16171b_100%)]" : "bg-surface",
         className,
       )}
     >

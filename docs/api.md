@@ -203,6 +203,7 @@ The dashboard queue and patient list read directly from Supabase (RLS-limited) a
 **`POST /admin/assignments`** `{ "doctor_id", "patient_id" }`
 **`DELETE /admin/assignments`** `{ "doctor_id", "patient_id" }`
 **`PUT /admin/pictograms/{id}`** `{ "category", "arasaac_id", "labels", "value", "sort_order", "active" }`
+**`GET /admin/stats?days=30`** Dashboard numbers (`days` 1–365): user counts by role, sign-ups per day, summaries per day (created, shared, reviewed), status totals, input modes, languages, which AI step structured each summary, pain-level counts, active pictograms per category, contact messages and audit actions. Computed by `public.admin_overview()` (service role only) from metadata columns. It returns counts, never summary content or user ids.
 
 All admin writes add an audit entry. Admins read users, assignments, pictograms, and the audit log directly from Supabase (RLS allows it). They can't read summaries.
 

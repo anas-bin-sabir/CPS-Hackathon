@@ -27,7 +27,7 @@ export function TabletFrame({ width, app, children }: { width: number; app: stri
         style={{ width: inner, height: totalH * scale }}
       >
         <div
-          className="absolute start-0 top-0 flex origin-top-left flex-col bg-[linear-gradient(180deg,#eaf1fd_0%,#dfe7fa_100%)] dark:bg-[linear-gradient(180deg,#0b1328_0%,#0a1022_100%)] [html[data-contrast=high]_&]:bg-surface"
+          className="absolute start-0 top-0 flex origin-top-left flex-col bg-[linear-gradient(180deg,#eaf1fd_0%,#dfe7fa_100%)] dark:bg-[linear-gradient(180deg,#17181c_0%,#121316_100%)] [html[data-contrast=high]_&]:bg-surface"
           style={{ width: SCREEN_W, height: totalH, transform: `scale(${scale})` }}
         >
           <div

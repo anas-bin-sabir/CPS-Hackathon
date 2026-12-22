@@ -151,3 +151,39 @@ export function fieldEntries(s: StructuredSummary | null): [string, Field][] {
   for (const k of LIST_FIELDS) s[k].forEach((f, i) => out.push([`${k}.${i}`, f]));
   return out;
 }
+
+/** GET /admin/stats: counts and per-day series only (public.admin_overview). No content, no ids. */
+export type AdminStats = {
+  days: number;
+  generated_at: string;
+  users: {
+    total: number;
+    patients: number;
+    guests: number;
+    doctors: number;
+    doctors_unapproved: number;
+    admins: number;
+    suspended: number;
+    doctor_requests: number;
+    new_in_period: number;
+    patients_without_doctor: number;
+  };
+  signups_by_day: { day: string; registered: number; guests: number }[];
+  summaries: {
+    total: number;
+    in_period: number;
+    by_status: Partial<Record<SummaryStatus, number>>;
+    waiting_review: number;
+    flagged_waiting: number;
+    urgent_in_period: number;
+    median_review_minutes: number | null;
+  };
+  summaries_by_day: { day: string; created: number; shared: number; reviewed: number }[];
+  input_modes: Record<InputMode, number>;
+  languages: { language: string; count: number }[];
+  structured_by: Partial<Record<StructuredBy | "not_structured", number>>;
+  pain_levels: { level: number; count: number }[];
+  pictograms: Partial<Record<PictogramCategory, number>>;
+  contact_messages_in_period: number;
+  audit_actions: { action: string; count: number }[];
+};

@@ -3,6 +3,7 @@
 import {
   ClipboardCheck,
   Inbox,
+  LayoutDashboard,
   ScrollText,
   Shapes,
   UserCheck,
@@ -29,6 +30,7 @@ const SECTIONS: Record<"doctor" | "admin", { label: string; links: NavLink[] }> 
   admin: {
     label: "Admin",
     links: [
+      { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
       { href: "/admin/users", label: "Users", icon: Users },
       { href: "/admin/approvals", label: "Approvals", icon: UserCheck },
       { href: "/admin/pictograms", label: "Pictograms", icon: Shapes },

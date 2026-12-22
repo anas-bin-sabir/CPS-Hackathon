@@ -45,46 +45,62 @@
   --page-from: #eaf1fd;
   --page-to: #dbe5f8;
 
+  /* Chart series: TACIT blues first, then a teal and an amber for contrast. */
+  --chart-1: #1565f0;
+  --chart-2: #0ea5e9;
+  --chart-3: #6d7cf5;
+  --chart-4: #14b8a6;
+  --chart-5: #d97706;
+  --chart-grid: #e1e8f6;
+
   --base-font-size: 16px;
   color-scheme: light;
 }
 
-/* Dark theme: deep navy surfaces, the same royal blue, lighter text. Must come before
-   high contrast so high contrast still wins when both are on. */
+/* Dark theme: neutral charcoal surfaces with a slight cool cast, light text, and the TACIT royal
+   blue kept for actions, active navigation, icons and charts. Must come before high contrast so
+   high contrast still wins when both are on. */
 html.dark {
-  --background: #0a1124;
-  --foreground: #e6ecfa;
-  --card: #121a33;
-  --card-foreground: #e6ecfa;
-  --popover: #121a33;
-  --popover-foreground: #e6ecfa;
+  --background: #141518;
+  --foreground: #f1f3f6;
+  --card: #1e2024;
+  --card-foreground: #f1f3f6;
+  --popover: #1e2024;
+  --popover-foreground: #f1f3f6;
   --primary: #4c7dff;
   --primary-foreground: #ffffff;
-  --secondary: #1a2442;
-  --secondary-foreground: #e6ecfa;
-  --muted: #1a2442;
-  --muted-foreground: #9fb0d4;
-  --accent: #1a2442;
-  --accent-foreground: #e6ecfa;
+  --secondary: #272a31;
+  --secondary-foreground: #f1f3f6;
+  --muted: #272a31;
+  --muted-foreground: #a0a6b3;
+  --accent: #272a31;
+  --accent-foreground: #f1f3f6;
   --destructive: #ff6b5e;
-  --border: #26324f;
-  --input: #26324f;
-  --ring: #7b9cff;
+  --border: #33363e;
+  --input: #3a3e47;
+  --ring: #6f95ff;
 
-  --surface: #121a33;
-  --primary-strong: #4269f5;
-  --ink: #e6ecfa;
-  --muted-text: #9fb0d4;
-  --line: #26324f;
-  --tint: #1a2442;
+  --surface: #1e2024;
+  --primary-strong: #3d6af5;
+  --ink: #f1f3f6;
+  --muted-text: #a0a6b3;
+  --line: #33363e;
+  --tint: #272a31;
   --success: #3ccb8f;
   --warning: #f5a35c;
   --urgent: #ff6b5e;
   --info: #6ea1ff;
   --sample: #c48ae6;
-  --night: #050915;
-  --page-from: #0b1328;
-  --page-to: #0a1022;
+  --night: #0c0d0f;
+  --page-from: #17181c;
+  --page-to: #121316;
+
+  --chart-1: #4c7dff;
+  --chart-2: #38bdf8;
+  --chart-3: #8b9cff;
+  --chart-4: #2dd4bf;
+  --chart-5: #f5a35c;
+  --chart-grid: #2c2f36;
   color-scheme: dark;
 }
 
@@ -208,6 +224,11 @@ html {
   --color-info: var(--info);
   --color-sample: var(--sample);
   --color-night: var(--night);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
 
   --radius-sm: calc(var(--radius) - 0.75rem);
   --radius-md: calc(var(--radius) - 0.5rem);

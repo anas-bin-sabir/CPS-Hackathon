@@ -1,6 +1,7 @@
 import {
   ClipboardList,
   History,
+  LayoutDashboard,
   Inbox,
   MessageSquareText,
   ScrollText,
@@ -67,6 +68,7 @@ export const SHELL_SECTIONS: Record<ShellSection, SectionConfig> = {
     settingsHref: "/admin/account",
     translated: false,
     groups: [
+      { label: "Overview", items: [{ href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard }] },
       {
         label: "People",
         items: [

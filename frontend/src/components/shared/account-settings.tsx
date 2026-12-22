@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useInvalidateProfile, useProfile } from "@/hooks/use-profile";
 import { useSignOut } from "@/hooks/use-sign-out";
 import { api, ApiError } from "@/lib/api";
+import { UserAvatar, avatarUrlFrom } from "./user-avatar";
 import type { Profile } from "@/types";
 
 const ROLE_LABEL: Record<Profile["role"], string> = { patient: "Patient", doctor: "Doctor", admin: "Administrator" };
@@ -16,10 +17,12 @@ const NAME_MAX = 40;
 export function AccountSettings() {
   const { session, profile } = useProfile();
   // RequireRole only renders this once the profile is loaded.
-  return profile ? <AccountSettingsInner profile={profile} email={session?.user.email ?? null} /> : null;
+  return profile ? (
+    <AccountSettingsInner profile={profile} email={session?.user.email ?? null} avatar={avatarUrlFrom(session)} />
+  ) : null;
 }
 
-function AccountSettingsInner({ profile, email }: { profile: Profile; email: string | null }) {
+function AccountSettingsInner({ profile, email, avatar }: { profile: Profile; email: string | null; avatar: string | null }) {
   const invalidateProfile = useInvalidateProfile();
   const { signOut, signingOut } = useSignOut();
   const [name, setName] = useState(profile.display_name ?? "");
@@ -59,7 +62,15 @@ function AccountSettingsInner({ profile, email }: { profile: Profile; email: str
       <h1 className="text-3xl font-semibold tracking-tight text-ink">Settings</h1>
 
       <form onSubmit={(e) => void onSubmit(e)} noValidate className="rounded-[2rem] bg-surface p-5 shadow-sm sm:p-6">
-        <h2 className="text-lg font-semibold text-ink">Profile</h2>
+        <div className="flex items-center gap-4">
+          <UserAvatar name={profile.display_name} src={avatar} size={64} />
+          <div>
+            <h2 className="text-lg font-semibold text-ink">Profile</h2>
+            <p className="text-sm text-muted">
+              {avatar ? "Photo from your Google account. Only you see it." : "Sign in with Google to show your Google photo here."}
+            </p>
+          </div>
+        </div>
         <label htmlFor="display_name" className="mt-4 block text-sm font-medium text-ink">
           Display name
         </label>
