@@ -16,7 +16,8 @@ import {
 import { SignUpAside } from "@/components/auth/auth-visuals";
 import { GoogleButton } from "@/components/auth/google-button";
 import { DoctorRequestSent } from "@/components/auth/doctor-request-sent";
-import { rememberDoctorIntent, useAuthRedirect } from "@/hooks/use-auth-redirect";
+import { ExistingSession } from "@/components/auth/existing-session";
+import { markSignInIntent, rememberDoctorIntent, useAuthRedirect } from "@/hooks/use-auth-redirect";
 import { PasswordInput } from "@/components/auth/password-input";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { getSupabase } from "@/lib/supabase";
@@ -50,7 +51,8 @@ export default function RegisterPage() {
 }
 
 function SignUpForm() {
-  const { doctorRequested, requestError, continueHome, redirecting } = useAuthRedirect();
+  const auth = useAuthRedirect();
+  const { doctorRequested, requestError, continueHome, redirecting } = auth;
   const [accountType, setAccountType] = useState<AccountType>("patient");
   const [form, setForm] = useState({ email: "", password: "" });
   const [agreed, setAgreed] = useState(false);
@@ -77,6 +79,7 @@ function SignUpForm() {
     if (!checkAgreed()) return;
     setBusy("guest");
     rememberDoctorIntent(false);
+    markSignInIntent();
     const { error } = await getSupabase().auth.signInAnonymously();
     setBusy(null);
     if (error) setError(authErrorMessage(error));
@@ -97,11 +100,24 @@ function SignUpForm() {
     if (!checkAgreed()) return;
     setBusy("email");
     rememberDoctorIntent(isProfessional);
+    markSignInIntent();
     // With "Confirm email" off in Supabase, sign-up returns a session at once and sends no email.
     const { data, error } = await getSupabase().auth.signUp({ email, password: form.password });
     setBusy(null);
     if (error) setError(authErrorMessage(error));
     else if (!data.session) setNeedsConfirm(true);
+  }
+
+  if (auth.existingSession && auth.session && auth.profile) {
+    return (
+      <ExistingSession
+        session={auth.session}
+        profile={auth.profile}
+        onContinue={auth.continueExisting}
+        onSignOut={auth.signOutExisting}
+        signingOut={auth.signingOut}
+      />
+    );
   }
 
   if (doctorRequested) return <DoctorRequestSent error={requestError} onContinue={continueHome} />;

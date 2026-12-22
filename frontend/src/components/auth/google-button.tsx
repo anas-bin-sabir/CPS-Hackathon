@@ -2,6 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { authCompactControl, authSecondaryButtonClass } from "@/components/auth/auth-shell";
+import { markSignInIntent } from "@/hooks/use-auth-redirect";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -38,6 +39,7 @@ export function GoogleButton({
   async function start() {
     if (onStart && !onStart()) return;
     setBusy(true);
+    markSignInIntent();
     const { error } = await getSupabase().auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/login` },

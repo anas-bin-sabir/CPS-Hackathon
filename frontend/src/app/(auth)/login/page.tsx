@@ -16,7 +16,8 @@ import {
 import { SignInAside } from "@/components/auth/auth-visuals";
 import { GoogleButton } from "@/components/auth/google-button";
 import { DoctorRequestSent } from "@/components/auth/doctor-request-sent";
-import { useAuthRedirect } from "@/hooks/use-auth-redirect";
+import { ExistingSession } from "@/components/auth/existing-session";
+import { markSignInIntent, useAuthRedirect } from "@/hooks/use-auth-redirect";
 import { useDemoSession } from "@/hooks/use-demo-session";
 import { PasswordInput } from "@/components/auth/password-input";
 import { authErrorMessage } from "@/lib/auth-errors";
@@ -43,7 +44,8 @@ export default function LoginPage() {
 }
 
 function SignInForm() {
-  const { doctorRequested, requestError, continueHome, redirecting, profileQuery } = useAuthRedirect();
+  const auth = useAuthRedirect();
+  const { doctorRequested, requestError, continueHome, redirecting, profileQuery } = auth;
   const [form, setForm] = useState({ email: "", password: "" });
   const [emailBusy, setEmailBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -74,10 +76,23 @@ function SignInForm() {
       return;
     }
     setEmailBusy(true);
+    markSignInIntent();
     // Password sign-in sends no email, so Supabase's email limit never applies.
     const { error } = await getSupabase().auth.signInWithPassword({ email, password: form.password });
     setEmailBusy(false);
     if (error) setError(authErrorMessage(error));
+  }
+
+  if (auth.existingSession && auth.session && auth.profile) {
+    return (
+      <ExistingSession
+        session={auth.session}
+        profile={auth.profile}
+        onContinue={auth.continueExisting}
+        onSignOut={auth.signOutExisting}
+        signingOut={auth.signingOut}
+      />
+    );
   }
 
   if (doctorRequested) return <DoctorRequestSent error={requestError} onContinue={continueHome} />;
@@ -108,30 +123,6 @@ function SignInForm() {
           {error}
         </AuthBanner>
       )}
-
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => demo.start("patient")}
-          disabled={busy !== null}
-          className={cn(authPrimaryButtonClass, authCompactControl, "px-3")}
-        >
-          {busy === "patient" ? <Loader2 className="animate-spin" size={18} aria-hidden /> : <UserRound size={18} aria-hidden />}
-          Try as patient
-        </button>
-        <button
-          type="button"
-          onClick={() => demo.start("doctor")}
-          disabled={busy !== null}
-          className={cn(authSecondaryButtonClass, authCompactControl, "px-3")}
-        >
-          {busy === "doctor" ? <Loader2 className="animate-spin" size={18} aria-hidden /> : <Stethoscope size={18} aria-hidden />}
-          Try as doctor
-        </button>
-      </div>
-      <p className="mt-1.5 text-center text-sm text-muted">One tap, no email needed. Demo accounts only.</p>
-
-      <Divider />
 
       <form onSubmit={signIn} noValidate className="space-y-3">
         <label htmlFor="email" className="sr-only">
@@ -177,14 +168,39 @@ function SignInForm() {
           onError={setError}
         />
       </div>
+
+      <Divider label="or explore the demo" />
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => demo.start("patient")}
+          disabled={busy !== null || googleBusy}
+          className={cn(authSecondaryButtonClass, authCompactControl, "px-3")}
+        >
+          {busy === "patient" ? <Loader2 className="animate-spin" size={18} aria-hidden /> : <UserRound size={18} aria-hidden />}
+          Try as patient
+        </button>
+        <button
+          type="button"
+          onClick={() => demo.start("doctor")}
+          disabled={busy !== null || googleBusy}
+          className={cn(authSecondaryButtonClass, authCompactControl, "px-3")}
+        >
+          {busy === "doctor" ? <Loader2 className="animate-spin" size={18} aria-hidden /> : <Stethoscope size={18} aria-hidden />}
+          Try as doctor
+        </button>
+      </div>
+      <p className="mt-1.5 text-center text-sm text-muted">Shared demo accounts, no email needed.</p>
+      <p className="mt-1.5 text-center text-sm text-muted">One tap, no email needed. Demo accounts only.</p>
+
     </div>
   );
 }
 
-function Divider() {
+function Divider({ label }: { label: string }) {
   return (
     <div className="my-3 flex items-center gap-3 text-sm text-muted" aria-hidden>
-      <span className="h-px flex-1 bg-line" /> or sign in with email <span className="h-px flex-1 bg-line" />
+      <span className="h-px flex-1 bg-line" /> {label} <span className="h-px flex-1 bg-line" />
     </div>
   );
 }

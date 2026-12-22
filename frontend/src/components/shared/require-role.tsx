@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
+import { homeRouteFor } from "@/lib/home-route";
 import { useProfile } from "@/hooks/use-profile";
 import { useT } from "@/i18n";
 import type { Role } from "@/types";
@@ -19,7 +20,7 @@ export function RequireRole({ roles, children }: { roles: Role[]; children: Reac
   useEffect(() => {
     if (isLoading) return;
     if (!session) router.replace("/login");
-    else if (profile && !roles.includes(profile.role)) router.replace("/");
+    else if (profile && !roles.includes(profile.role)) router.replace(homeRouteFor(profile));
   }, [isLoading, session, profile, roles, router]);
 
   if (isLoading || !profile || !roles.includes(profile.role)) {

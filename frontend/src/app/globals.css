@@ -126,6 +126,45 @@ html[data-contrast="high"] body {
   background: #ffffff;
 }
 
+/* High contrast in dark mode: pure black surfaces, white text and borders. Without this the
+   high-contrast block above forces white and the theme toggle appears to do nothing. */
+html.dark[data-contrast="high"] {
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: #000000;
+  --card-foreground: #ffffff;
+  --popover: #000000;
+  --popover-foreground: #ffffff;
+  --primary: #8fb0ff;
+  --primary-foreground: #000000;
+  --primary-strong: #8fb0ff;
+  --secondary: #000000;
+  --secondary-foreground: #ffffff;
+  --muted: #000000;
+  --muted-foreground: #ffffff;
+  --muted-text: #ffffff;
+  --accent: #000000;
+  --accent-foreground: #ffffff;
+  --ink: #ffffff;
+  --line: #ffffff;
+  --border: #ffffff;
+  --input: #ffffff;
+  --ring: #ffffff;
+  --surface: #000000;
+  --tint: #000000;
+  --destructive: #ff8a80;
+  --urgent: #ff8a80;
+  --success: #5ee0a8;
+  --warning: #ffb36b;
+  --info: #8fb0ff;
+  --sample: #e0a8ff;
+  --night: #000000;
+  color-scheme: dark;
+}
+html.dark[data-contrast="high"] body {
+  background: #000000;
+}
+
 /* Text size (patient preference) */
 html[data-text-size="large"] {
   --base-font-size: 19px;

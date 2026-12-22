@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { rememberDoctorIntent } from "@/hooks/use-auth-redirect";
+import { markSignInIntent, rememberDoctorIntent } from "@/hooks/use-auth-redirect";
 import { api, ApiError } from "@/lib/api";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { getSupabase } from "@/lib/supabase";
@@ -22,6 +22,7 @@ export function useDemoSession() {
     setError(null);
     setBusy(role);
     rememberDoctorIntent(false);
+    markSignInIntent();
     try {
       if (role === "patient") {
         const { error } = await getSupabase().auth.signInAnonymously();
