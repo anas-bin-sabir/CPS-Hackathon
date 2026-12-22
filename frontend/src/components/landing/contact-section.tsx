@@ -6,10 +6,9 @@ import { useState, type ReactNode } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { Section, SectionHeader } from "@/components/landing/section";
+import { apiBaseUrl } from "@/lib/api-url";
 import { cn } from "@/lib/utils";
 
-// The landing page has no session, so this calls the public FastAPI route directly.
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 const TOPICS = [
   { value: "general", label: "General" },
@@ -52,7 +51,7 @@ export function ContactSection() {
   async function onSubmit(values: Values) {
     setStatus("idle");
     try {
-      const res = await fetch(`${API_URL}/contact`, {
+      const res = await fetch(`${apiBaseUrl()}/contact`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...values, name: values.name || null, website: values.website || null }),

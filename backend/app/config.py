@@ -16,6 +16,9 @@ class Settings(BaseSettings):
 
     # CORS: comma-separated list of allowed frontend origins
     cors_origins: str = "http://localhost:3000"
+    # Optional, for local development only: also allow origins matching this regex, e.g. the app
+    # opened at 127.0.0.1 or from a phone on the same wifi. Leave empty in production.
+    cors_origin_regex: str = ""
 
     # Groq (Whisper)
     groq_api_key: str = ""

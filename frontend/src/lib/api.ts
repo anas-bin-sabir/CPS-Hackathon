@@ -1,6 +1,7 @@
 "use client";
 
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { apiBaseUrl } from "@/lib/api-url";
 import { getSupabase } from "@/lib/supabase";
 import type {
   DoctorSummary,
@@ -28,7 +29,6 @@ export type TranscribeResult = {
   used_vocabulary?: boolean;
 };
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export class ApiError extends Error {
   constructor(
@@ -44,7 +44,7 @@ async function send<T>(path: string, init: RequestInit, token: string | null): P
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
 
-  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  const res = await fetch(`${apiBaseUrl()}${path}`, { ...init, headers });
   if (!res.ok) {
     let msg = res.statusText;
     try {
