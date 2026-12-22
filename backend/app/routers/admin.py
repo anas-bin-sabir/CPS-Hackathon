@@ -4,13 +4,16 @@ Every write records an audit entry. audit_log.target_id is a uuid column, so pic
 (text ids) are logged without a target id.
 """
 
+import asyncio
 import logging
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Response, status
+from postgrest.exceptions import APIError
+from postgrest.types import CountMethod
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.auth import CurrentUser, require_admin
@@ -67,6 +70,36 @@ class PictogramBody(BaseModel):
                 raise ValueError(f"Label for {lang} must be 1 to 60 characters")
             out[lang] = text
         return out
+
+
+class PictogramCreate(PictogramBody):
+    id: str = Field(pattern=PICTOGRAM_ID_RE, max_length=64)
+
+
+class PictogramPatch(BaseModel):
+    """Partial update. Only the keys sent are changed, so a quick retire/restore sends just `active`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    category: Literal["body", "pain", "symptom", "duration"] | None = None
+    arasaac_id: int | None = Field(default=None, ge=0)
+    labels: dict[str, str] | None = Field(default=None, max_length=20)
+    value: str | None = Field(default=None, max_length=40)
+    sort_order: int | None = None
+    active: bool | None = None
+
+    @field_validator("labels")
+    @classmethod
+    def _labels(cls, v: dict[str, str] | None) -> dict[str, str] | None:
+        if v is None:
+            return v
+        out = PictogramBody._labels(v)
+        if "en" not in out:
+            raise ValueError("An English label is required")
+        return out
+
+
+SUMMARY_STATUSES = ("draft", "processing", "failed", "awaiting_confirmation", "confirmed", "shared", "reviewed")
 
 
 def _now() -> str:
@@ -202,6 +235,48 @@ async def remove_assignment(body: AssignmentBody, admin: CurrentUser = Depends(r
 # ---------------------------------------------------------------------------
 
 
+@router.post("/pictograms", status_code=status.HTTP_201_CREATED)
+async def create_pictogram(body: PictogramCreate, admin: CurrentUser = Depends(require_admin)) -> dict:
+    """Add a new pictogram. Unlike PUT, this never overwrites an existing id."""
+    if "en" not in body.labels:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "An English label is required")
+    db = await get_db()
+    try:
+        res = await db.table("pictograms").insert({**body.model_dump(), "updated_at": _now()}).execute()
+    except APIError as e:
+        if e.code == "23505":  # unique_violation
+            raise HTTPException(status.HTTP_409_CONFLICT, "A pictogram with this id already exists") from None
+        raise
+    await audit(admin.id, "pictogram.create")
+    return res.data[0]
+
+
+@router.patch("/pictograms/{pictogram_id}")
+async def update_pictogram(
+    body: PictogramPatch,
+    pictogram_id: str = Path(pattern=PICTOGRAM_ID_RE, max_length=64),
+    admin: CurrentUser = Depends(require_admin),
+) -> dict:
+    sent = body.model_dump(exclude_unset=True)
+    if not sent:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Nothing to update")
+    for key in ("category", "labels", "sort_order", "active"):
+        if key in sent and sent[key] is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"{key} cannot be null")
+
+    db = await get_db()
+    res = await db.table("pictograms").update({**sent, "updated_at": _now()}).eq("id", pictogram_id).execute()
+    if not res.data:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pictogram not found")
+
+    if set(sent) == {"active"}:
+        action = "pictogram.restore" if sent["active"] else "pictogram.retire"
+    else:
+        action = "pictogram.update"
+    await audit(admin.id, action)
+    return res.data[0]
+
+
 @router.put("/pictograms/{pictogram_id}")
 async def upsert_pictogram(
     body: PictogramBody,
@@ -216,3 +291,45 @@ async def upsert_pictogram(
     )
     await audit(admin.id, "pictogram.upsert")
     return res.data[0]
+
+
+# ---------------------------------------------------------------------------
+# Overview stats
+# ---------------------------------------------------------------------------
+
+
+@router.get("/stats")
+async def stats(_admin: CurrentUser = Depends(require_admin)) -> dict:
+    """Counts for the admin overview. Row counts and dates only: no summary content leaves this route."""
+    db = await get_db()
+
+    async def count_status(s: str) -> int:
+        res = await db.table("summaries").select("id", count=CountMethod.exact, head=True).eq("status", s).execute()
+        return res.count or 0
+
+    async def count_flagged_waiting() -> int:
+        res = await (
+            db.table("summaries")
+            .select("id", count=CountMethod.exact, head=True)
+            .eq("status", "shared")
+            .eq("flagged", True)
+            .execute()
+        )
+        return res.count or 0
+
+    since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+
+    async def shared_dates() -> list[str]:
+        res = await db.table("summaries").select("shared_at").gte("shared_at", since).limit(5000).execute()
+        return [r["shared_at"] for r in res.data or [] if r.get("shared_at")]
+
+    counts, flagged, dates = await asyncio.gather(
+        asyncio.gather(*(count_status(s) for s in SUMMARY_STATUSES)),
+        count_flagged_waiting(),
+        shared_dates(),
+    )
+    return {
+        "summaries_by_status": dict(zip(SUMMARY_STATUSES, counts)),
+        "flagged_waiting": flagged,
+        "shared_last_7_days": sorted(dates),
+    }
