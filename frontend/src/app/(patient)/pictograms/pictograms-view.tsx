@@ -22,10 +22,14 @@ function painFace(n: number): LucideIcon {
   return Angry;
 }
 
-/** Calm blue at 0, warm orange at 10. Paired with a face and number, so color is never the only cue. */
+/**
+ * Calm blue at 0, warm orange at 10. Paired with a face and number, so color is never the only cue.
+ * The same in light and dark mode: the tiles are always pastel, so the face and number are always
+ * dark navy (not the theme's text color, which turns light in dark mode).
+ */
 function painColor(n: number) {
   const hue = 215 - (190 * n) / 10;
-  return { backgroundColor: `hsl(${hue} 85% 92%)`, borderColor: `hsl(${hue} 70% 45%)` };
+  return { backgroundColor: `hsl(${hue} 85% 92%)`, borderColor: `hsl(${hue} 70% 45%)`, color: "#0b1330" };
 }
 
 function painNumber(p: Pictogram): number {
@@ -131,7 +135,7 @@ export default function PictogramsPage() {
                     onClick={() => toggle(p)}
                     style={painColor(n)}
                     className={cn(
-                      "relative flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 text-ink transition active:scale-95",
+                      "relative flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 transition-transform active:scale-95",
                       selected && "ring-4 ring-ink ring-offset-2",
                     )}
                   >
