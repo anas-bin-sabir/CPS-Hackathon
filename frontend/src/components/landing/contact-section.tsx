@@ -236,12 +236,13 @@ function Field({
         {label}
         {required && <span className="ms-1 text-sm font-normal text-muted">(required)</span>}
       </label>
+      {/* The hint goes under the box, so boxes in the same row line up whether or not they have one. */}
+      {children}
       {hint && (
-        <p id={`${id}-hint`} className="-mt-1 text-sm text-muted">
+        <p id={`${id}-hint`} className="text-sm text-muted">
           {hint}
         </p>
       )}
-      {children}
       <p id={`${id}-error`} role="alert" className="text-sm font-medium text-warning empty:hidden">
         {error}
       </p>
