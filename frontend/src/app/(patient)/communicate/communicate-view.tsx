@@ -405,6 +405,13 @@ export default function CommunicatePage() {
 
       <Link
         href="/pictograms"
+        onClick={() => {
+          // Keep words the patient wrote or spoke but hasn't sent yet: the pictogram screen
+          // sends them along with the pictures.
+          const unsent = tab === "type" ? typed.trim() : showTranscript ? transcript.trim() : "";
+          if (unsent && unsent !== store.originalText.trim())
+            store.setText(unsent, tab === "type" ? "text" : "speech");
+        }}
         className="inline-flex min-h-14 flex-wrap items-center justify-center gap-2 rounded-full bg-surface px-6 py-2 font-medium text-ink shadow-sm ring-1 ring-line transition hover:bg-tint"
       >
         <Shapes size={20} aria-hidden />
