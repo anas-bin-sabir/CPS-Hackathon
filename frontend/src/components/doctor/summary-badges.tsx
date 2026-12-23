@@ -79,7 +79,7 @@ export function ProvenanceBadge({
   const isMedGemma = by === "medgemma-space" || by === "medgemma-ollama";
   if (quiet && isMedGemma) return null;
   const Icon = by === "demo-sample" ? FlaskConical : by === "pictograms-only" ? Shapes : Bot;
-  const tone = by === "demo-sample" ? "sample" : by === "gemini-fallback" ? "info" : "neutral";
+  const tone = by === "demo-sample" ? "sample" : by === "gemini-fallback" || by === "groq-fallback" ? "info" : "neutral";
   return (
     <StatusBadge tone={tone} icon={Icon} className={className}>
       {label}

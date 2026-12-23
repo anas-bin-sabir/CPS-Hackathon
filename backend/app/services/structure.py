@@ -28,6 +28,7 @@ from app.models.summary import (
     strip_instructions,
 )
 from app.services.demo import DEMO_STRUCTURED, DEMO_TRANSLATION, is_demo_text
+from app.services.groq_llm import groq_chat, groq_llm_enabled
 from app.services.translate import gemini_generate, translate_texts
 
 log = logging.getLogger(__name__)
@@ -246,8 +247,21 @@ def parse_model_json(text: Any) -> dict[str, Any] | None:
 # ---------------------------------------------------------------------------------------------
 
 
+# When the Space says its ZeroGPU quota is used up, every call fails the same way until the quota
+# resets (hours later), and each failed call still costs a round trip. Skip it for a while instead.
+SPACE_QUOTA_COOLDOWN_SECONDS = 600.0
+_space_cooling_until = 0.0
+
+
+class SpaceQuotaExceeded(RuntimeError):
+    pass
+
+
 async def _call_space(prompt: str) -> Any:
     """Gradio HTTP API: POST .../call/{api}, then stream GET .../call/{api}/{event_id} (SSE)."""
+    global _space_cooling_until
+    if time.monotonic() < _space_cooling_until:
+        raise SpaceQuotaExceeded("space quota cooling down")
     s = get_settings()
     base = s.medgemma_space_url.rstrip("/")
     api = s.medgemma_space_api_name.strip("/")
@@ -271,6 +285,9 @@ async def _call_space(prompt: str) -> Any:
                             data = json.loads(line[5:].strip())
                             return data[0] if isinstance(data, list) and data else data
                         if event == "error":
+                            if "quota" in line.lower():
+                                _space_cooling_until = time.monotonic() + SPACE_QUOTA_COOLDOWN_SECONDS
+                                raise SpaceQuotaExceeded("space GPU quota exceeded")
                             raise RuntimeError("space returned an error event")
             raise RuntimeError("space stream ended without a result")
         raise RuntimeError("space endpoint not found")
@@ -304,15 +321,31 @@ async def _call_gemini(prompt: str, schema: dict[str, Any] | None = None) -> Any
     return text
 
 
+async def _call_groq(prompt: str, schema: dict[str, Any] | None = None) -> Any:
+    return await groq_chat(prompt, schema=schema or SUMMARY_JSON_SCHEMA)
+
+
+# Circuit breaker. A provider that just failed to answer (down, timed out, out of quota) goes to the
+# back of the line for a minute, so one dead host can't add its timeout to every request. It is
+# still tried last, so nothing is lost if every other provider fails too.
+PROVIDER_COOLDOWN_SECONDS = 60.0
+_provider_down_until: dict[str, float] = {}
+
+
+def ordered_providers(providers: list[tuple[str, Any, bool, float]]) -> list[tuple[str, Any, float]]:
+    """Enabled providers, healthy ones first, each group in the given order."""
+    now = time.monotonic()
+    enabled = [(n, c, t) for n, c, on, t in providers if on]
+    healthy = [p for p in enabled if _provider_down_until.get(p[0], 0) <= now]
+    return healthy + [p for p in enabled if p not in healthy]
+
+
 async def _try(name: str, call: Any, prompt: str, timeout: float) -> dict[str, Any] | None:
     start = time.monotonic()
     try:
-        parsed = parse_model_json(await asyncio.wait_for(call(prompt), timeout))
-        if parsed is None:
-            raise ValueError("unparseable JSON")
-        log.info("structure provider=%s status=ok ms=%d", name, (time.monotonic() - start) * 1000)
-        return parsed
+        raw = await asyncio.wait_for(call(prompt), timeout)
     except Exception as e:  # noqa: BLE001 - any failure moves on to the next provider
+        _provider_down_until[name] = time.monotonic() + PROVIDER_COOLDOWN_SECONDS
         log.warning(
             "structure provider=%s status=error type=%s ms=%d",
             name,
@@ -320,6 +353,13 @@ async def _try(name: str, call: Any, prompt: str, timeout: float) -> dict[str, A
             (time.monotonic() - start) * 1000,
         )
         return None
+    _provider_down_until.pop(name, None)  # it answered: the host is up, whatever the content
+    parsed = parse_model_json(raw)
+    if parsed is None:
+        log.warning("structure provider=%s status=unparseable ms=%d", name, (time.monotonic() - start) * 1000)
+        return None
+    log.info("structure provider=%s status=ok ms=%d", name, (time.monotonic() - start) * 1000)
+    return parsed
 
 
 # ---------------------------------------------------------------------------------------------
@@ -359,11 +399,9 @@ async def structure_summary(
         ("medgemma-space", _call_space, bool(s.medgemma_space_url), s.medgemma_timeout_seconds),
         ("medgemma-ollama", _call_ollama, bool(s.ollama_url), s.ollama_timeout_seconds),
         ("gemini-fallback", _call_gemini, bool(s.gemini_api_key), s.ai_timeout_seconds),
+        ("groq-fallback", _call_groq, groq_llm_enabled(), s.ai_timeout_seconds),
     ]
-    for name, call, enabled, timeout in providers:
-        if not enabled:
-            log.info("structure provider=%s status=skipped reason=not-configured", name)
-            continue
+    for name, call, timeout in ordered_providers(providers):
         model = await _try(name, call, prompt, timeout)
         if model is not None:
             return finish(model, name)

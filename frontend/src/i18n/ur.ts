@@ -139,6 +139,7 @@ export const ur: Messages = {
   // Summary labels
   "labels.aria": "اس خلاصے کے بارے میں",
   "labels.geminiFallback": "Gemini نے ترتیب دیا (متبادل)",
+  "labels.groqFallback": "بیک اپ AI (GPT-OSS) نے ترتیب دیا",
   "labels.pictogramsOnly": "صرف تصویروں سے",
   "labels.translatedByAi": "AI نے ترجمہ کیا",
 

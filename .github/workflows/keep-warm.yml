@@ -1,0 +1,21 @@
+# Render's free plan puts the API to sleep after 15 idle minutes, and waking it takes up to a
+# minute. This keeps it awake, and keeps the demo doctor's sample queue fresh, by calling it every
+# 10 minutes. Set the repository variable API_URL if the API moves.
+name: Keep API warm
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      API_URL: ${{ vars.API_URL || 'https://tacit-api-r9op.onrender.com' }}
+    steps:
+      - name: Wake the API and refresh the demo queue
+        run: |
+          curl -fsS -m 120 --retry 3 --retry-delay 10 "$API_URL/health"
+          curl -fsS -m 60 --retry 2 --retry-delay 5 -X POST "$API_URL/demo/warm"

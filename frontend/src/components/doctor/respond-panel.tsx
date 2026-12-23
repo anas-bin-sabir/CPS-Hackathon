@@ -41,6 +41,7 @@ const SOURCE_LABEL: Record<QuestionSource, string> = {
   "medgemma-space": "Suggested by MedGemma",
   "medgemma-ollama": "Suggested by MedGemma",
   "gemini-fallback": "Suggested by Gemini (MedGemma unavailable)",
+  "groq-fallback": "Suggested by GPT-OSS (MedGemma and Gemini unavailable)",
   rules: "Suggested from the summary's gaps (AI unavailable)",
 };
 

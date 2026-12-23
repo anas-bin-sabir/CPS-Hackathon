@@ -97,7 +97,7 @@ async def translate_texts(
     s = get_settings()
     if not s.gemini_api_key:
         log.info("translate provider=gemini status=skipped reason=no-key")
-        return _fallback(texts, target_language)
+        return await _groq_or_fallback(texts, source_language, target_language)
 
     start = time.monotonic()
     try:
@@ -132,4 +132,43 @@ async def translate_texts(
             type(e).__name__,
             (time.monotonic() - start) * 1000,
         )
-        return _fallback(texts, target_language)
+        return await _groq_or_fallback(texts, source_language, target_language)
+
+
+_GROQ_SCHEMA = {
+    "type": "object",
+    "properties": {"texts": {"type": "array", "items": {"type": "string"}}},
+    "required": ["texts"],
+    "additionalProperties": False,
+}
+
+
+async def _groq_or_fallback(texts: list[str], source_language: str, target_language: str) -> tuple[list[str], str]:
+    """Gemini failed: translate with the Groq model, then fall back to cached demo text or the input."""
+    from app.services.groq_llm import groq_chat, groq_llm_enabled  # avoid an import cycle
+
+    if groq_llm_enabled():
+        start = time.monotonic()
+        try:
+            payload = json.dumps(
+                {"source_language": source_language, "target_language": target_language, "texts": texts},
+                ensure_ascii=False,
+            )
+            raw = await asyncio.wait_for(
+                groq_chat(
+                    payload,
+                    schema=_GROQ_SCHEMA,
+                    system=TRANSLATE_SYSTEM_INSTRUCTION.replace(
+                        "Return only a JSON array of strings", 'Return only a JSON object {"texts": [...]} whose list holds'
+                    ),
+                ),
+                get_settings().ai_timeout_seconds,
+            )
+            out = json.loads(raw).get("texts")
+            if isinstance(out, list) and len(out) == len(texts) and all(isinstance(t, str) for t in out):
+                log.info("translate provider=groq status=ok ms=%d", (time.monotonic() - start) * 1000)
+                return [t.strip() for t in out], "ai"
+            raise ValueError("translation has wrong shape or length")
+        except Exception as e:  # noqa: BLE001
+            log.warning("translate provider=groq status=error type=%s", type(e).__name__)
+    return _fallback(texts, target_language)

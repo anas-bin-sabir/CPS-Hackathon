@@ -136,6 +136,7 @@ export const zh: Messages = {
   // Summary labels
   "labels.aria": "关于这份摘要",
   "labels.geminiFallback": "由 Gemini 整理（备用）",
+  "labels.groqFallback": "由备用 AI（GPT-OSS）整理",
   "labels.pictogramsOnly": "只来自图片",
   "labels.translatedByAi": "由 AI 翻译",
 

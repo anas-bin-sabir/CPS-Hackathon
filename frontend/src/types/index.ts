@@ -28,6 +28,7 @@ export type StructuredBy =
   | "medgemma-space"
   | "medgemma-ollama"
   | "gemini-fallback"
+  | "groq-fallback"
   | "demo-sample"
   | "pictograms-only";
 
@@ -120,7 +121,7 @@ export type SummaryChanges = {
 
 /** A question translated for the patient, with a back-translation for the doctor to check. */
 export type TranslatedQuestion = ResponseQuestion & { back: string; meaning_kept: boolean };
-export type QuestionSource = "medgemma-space" | "medgemma-ollama" | "gemini-fallback" | "rules";
+export type QuestionSource = "medgemma-space" | "medgemma-ollama" | "gemini-fallback" | "groq-fallback" | "rules";
 
 /** Patient may edit and confirm in these states. */
 export const EDITABLE_STATUSES: readonly SummaryStatus[] = ["awaiting_confirmation", "confirmed"];

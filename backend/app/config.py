@@ -43,13 +43,16 @@ class Settings(BaseSettings):
     # Groq (Whisper)
     groq_api_key: str = ""
     groq_whisper_model: str = "whisper-large-v3"
+    # Text model on Groq: the last AI fallback for structuring, translation and doctor questions,
+    # on a different provider and quota from Gemini. Empty to disable.
+    groq_llm_model: str = "openai/gpt-oss-120b"
 
     # Gemini
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash-lite"
     # Tried in order when the main model fails or is out of quota (the free tier's limit is per
     # model). Comma-separated; empty to disable.
-    gemini_fallback_models: str = "gemini-3.1-flash-lite,gemini-2.5-flash-lite"
+    gemini_fallback_models: str = "gemini-3.1-flash-lite"
 
     # MedGemma on a Hugging Face ZeroGPU Space (Gradio)
     medgemma_space_url: str = ""  # e.g. https://<user>-<space>.hf.space

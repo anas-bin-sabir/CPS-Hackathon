@@ -136,6 +136,7 @@ export const bn: Messages = {
   // Summary labels
   "labels.aria": "এই সারাংশ সম্পর্কে",
   "labels.geminiFallback": "Gemini সাজিয়েছে (বিকল্প)",
+  "labels.groqFallback": "ব্যাকআপ AI (GPT-OSS) সাজিয়েছে",
   "labels.pictogramsOnly": "শুধু ছবি থেকে",
   "labels.translatedByAi": "AI অনুবাদ করেছে",
 

@@ -18,7 +18,8 @@ from typing import Any
 
 from app.config import get_settings
 from app.models.summary import DIAGNOSIS_TERMS, LIST_FIELDS, SINGLE_FIELDS
-from app.services.structure import _call_gemini, _call_ollama, _call_space, _try
+from app.services.groq_llm import groq_llm_enabled
+from app.services.structure import _call_gemini, _call_groq, _call_ollama, _call_space, _try, ordered_providers
 from app.services.translate import translate_texts
 
 log = logging.getLogger(__name__)
@@ -125,7 +126,7 @@ def _fallback_questions(content: dict[str, Any], yes_no: bool) -> list[str]:
 
 async def suggest_questions(content: dict[str, Any], needs: str | None) -> tuple[list[str], str]:
     """Return (questions, suggested_by). suggested_by: medgemma-space | medgemma-ollama |
-    gemini-fallback | rules."""
+    gemini-fallback | groq-fallback | rules."""
     s = get_settings()
     yes_no = bool(needs and "yes/no" in needs.lower())
     prompt = _prompt(content, needs, yes_no)
@@ -136,14 +137,16 @@ async def suggest_questions(content: dict[str, Any], needs: str | None) -> tuple
     async def gemini(p: str) -> Any:
         return await _call_gemini(p, QUESTIONS_SCHEMA)
 
+    async def groq(p: str) -> Any:
+        return await _call_groq(p, QUESTIONS_SCHEMA)
+
     providers = [
         ("medgemma-space", _call_space, bool(s.medgemma_space_url), s.medgemma_timeout_seconds),
         ("medgemma-ollama", ollama, bool(s.ollama_url), s.ollama_timeout_seconds),
         ("gemini-fallback", gemini, bool(s.gemini_api_key), s.ai_timeout_seconds),
+        ("groq-fallback", groq, groq_llm_enabled(), s.ai_timeout_seconds),
     ]
-    for name, call, enabled, timeout in providers:
-        if not enabled:
-            continue
+    for name, call, timeout in ordered_providers(providers):
         parsed = await _try(name, call, prompt, timeout)
         questions = _clean((parsed or {}).get("questions"), content)
         if questions:

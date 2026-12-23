@@ -90,6 +90,9 @@ export default function CommunicatePage() {
       try {
         const res = await api.transcribe(blob, language);
         const text = res.text.trim().slice(0, MAX_CHARS);
+        // The server couldn't transcribe and sent the scripted sample. The patient's own words,
+        // as the browser heard them, beat a sentence they never said.
+        if (res.source === "demo-sample" && applyLiveText()) return;
         if (!text) {
           if (!applyLiveText()) setSpeechError("communicate.noWords");
           return;

@@ -27,6 +27,8 @@ export function structuredByLabel(by: StructuredBy | null | undefined): string |
       return "Structured by MedGemma";
     case "gemini-fallback":
       return "Structured by Gemini (fallback)";
+    case "groq-fallback":
+      return "Structured by GPT-OSS (fallback)";
     case "demo-sample":
       return "Sample response";
     case "pictograms-only":

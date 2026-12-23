@@ -512,15 +512,16 @@ async def seed_guest_history(patient_id: str, doctor_id: str | None) -> int:
     added = 0
     for case in GUEST_HISTORY:
         row = _summary_row(case, patient_id, "en", now, "demo-sample")
+        row["id"] = str(uuid.uuid4())
         if case.get("reviewed_after") is not None:
             row["reviewed_by"] = doctor_id
         # The patient's own view reads `localized`; in English that is the field values.
         s = StructuredSummary.model_validate(case["content"])
         row["localized"] = {k: _value(s, k) for k in field_keys(s)} | ({"overview": s.overview} if s.overview else {})
-        res = await db.table("summaries").insert(row).execute()
+        await db.table("summaries").insert(row).execute()
         added += 1
         if case.get("response"):
-            await db.table("doctor_responses").insert(_response_row(case, res.data[0], doctor_id, "en")).execute()
+            await db.table("doctor_responses").insert(_response_row(case, row, doctor_id, "en")).execute()
     return added
 
 

@@ -136,6 +136,7 @@ export const ar: Messages = {
   // Summary labels
   "labels.aria": "عن هذا الملخص",
   "labels.geminiFallback": "رتّبه Gemini (بديل)",
+  "labels.groqFallback": "رتّبه ذكاء اصطناعي احتياطي (GPT-OSS)",
   "labels.pictogramsOnly": "من الصور فقط",
   "labels.translatedByAi": "ترجمه AI",
 

@@ -136,6 +136,7 @@ export const so: Messages = {
   // Summary labels
   "labels.aria": "Ku saabsan soo koobiddan",
   "labels.geminiFallback": "Gemini ayaa habeeyay (beddel)",
+  "labels.groqFallback": "Waxaa habeeyay AI kaydka ah (GPT-OSS)",
   "labels.pictogramsOnly": "Sawirro oo keliya",
   "labels.translatedByAi": "AI ayaa turjumay",
 

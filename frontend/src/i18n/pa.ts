@@ -136,6 +136,7 @@ export const pa: Messages = {
   // Summary labels
   "labels.aria": "ਇਸ ਸਾਰ ਬਾਰੇ",
   "labels.geminiFallback": "Gemini ਨੇ ਤਿਆਰ ਕੀਤਾ (ਦੂਜਾ ਤਰੀਕਾ)",
+  "labels.groqFallback": "ਬੈਕਅੱਪ AI (GPT-OSS) ਨੇ ਤਰਤੀਬ ਦਿੱਤੀ",
   "labels.pictogramsOnly": "ਸਿਰਫ਼ ਤਸਵੀਰਾਂ ਤੋਂ",
   "labels.translatedByAi": "AI ਨੇ ਅਨੁਵਾਦ ਕੀਤਾ",
 

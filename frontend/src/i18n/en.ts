@@ -137,6 +137,7 @@ export const en = {
   // Summary labels
   "labels.aria": "About this summary",
   "labels.geminiFallback": "Structured by Gemini (fallback)",
+  "labels.groqFallback": "Structured by a backup AI (GPT-OSS)",
   "labels.pictogramsOnly": "From pictograms only",
   "labels.translatedByAi": "Translated by AI",
 

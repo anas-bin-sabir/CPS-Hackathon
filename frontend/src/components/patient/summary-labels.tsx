@@ -12,6 +12,8 @@ export function SummaryLabels({ summary }: { summary: Pick<Summary, "structured_
   if (sample) labels.push({ icon: FlaskConical, text: t("common.sampleResponse"), tone: "warning" });
   if (summary.structured_by === "gemini-fallback")
     labels.push({ icon: Sparkles, text: t("labels.geminiFallback"), tone: "info" });
+  if (summary.structured_by === "groq-fallback")
+    labels.push({ icon: Sparkles, text: t("labels.groqFallback"), tone: "info" });
   if (summary.structured_by === "pictograms-only")
     labels.push({ icon: Shapes, text: t("labels.pictogramsOnly"), tone: "info" });
   if (summary.translation_by === "ai") labels.push({ icon: Languages, text: t("labels.translatedByAi"), tone: "info" });

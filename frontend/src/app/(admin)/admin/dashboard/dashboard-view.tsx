@@ -60,6 +60,7 @@ const ENGINES: { key: keyof AdminStats["structured_by"]; label: string; color: s
   { key: "medgemma-space", label: "MedGemma (Space)", color: CHART[1] },
   { key: "medgemma-ollama", label: "MedGemma (Ollama)", color: CHART[3] },
   { key: "gemini-fallback", label: "Gemini fallback", color: CHART[2] },
+  { key: "groq-fallback", label: "GPT-OSS fallback", color: CHART.muted },
   { key: "pictograms-only", label: "Pictograms only", color: CHART[4] },
   { key: "demo-sample", label: "Sample response", color: CHART[5] },
   { key: "not_structured", label: "Not structured yet", color: CHART.grid },
@@ -198,7 +199,10 @@ function DashboardBody({ stats, live }: { stats: AdminStats; live: boolean }) {
   const reviewedInPeriod = sum(stats.summaries_by_day.map((d) => d.reviewed));
 
   const engineTotal = sum(ENGINES.map((e) => stats.structured_by[e.key] ?? 0));
-  const fallbacks = (stats.structured_by["gemini-fallback"] ?? 0) + (stats.structured_by["demo-sample"] ?? 0);
+  const fallbacks =
+    (stats.structured_by["gemini-fallback"] ?? 0) +
+    (stats.structured_by["groq-fallback"] ?? 0) +
+    (stats.structured_by["demo-sample"] ?? 0);
   const structuredCount = engineTotal - (stats.structured_by.not_structured ?? 0);
 
   return (

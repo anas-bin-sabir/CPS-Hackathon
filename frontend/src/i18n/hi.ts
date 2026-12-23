@@ -136,6 +136,7 @@ export const hi: Messages = {
   // Summary labels
   "labels.aria": "इस सारांश के बारे में",
   "labels.geminiFallback": "Gemini ने तैयार किया (दूसरा तरीका)",
+  "labels.groqFallback": "बैकअप AI (GPT-OSS) ने व्यवस्थित किया",
   "labels.pictogramsOnly": "सिर्फ़ तस्वीरों से",
   "labels.translatedByAi": "AI ने अनुवाद किया",
 

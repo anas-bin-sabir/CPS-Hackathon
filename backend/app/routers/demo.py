@@ -121,3 +121,18 @@ async def demo_patient_history(request: Request, user: CurrentUser = Depends(req
         log.warning("guest history failed type=%s", type(e).__name__)
         added = 0
     return {"added": added}
+
+
+@router.post("/warm")
+async def demo_warm(request: Request) -> dict[str, str]:
+    """Called on a schedule (GitHub Actions) so the free-plan API never sleeps and the demo
+    doctor's queue is already fresh when someone taps "Try as doctor". Changes nothing else."""
+    if not get_settings().demo_mode:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found")
+    _limit(request, per_minute=3)
+    doctor_id = await ensure_demo_doctor()
+    try:
+        await asyncio.wait_for(ensure_demo_caseload(doctor_id), 25)
+    except asyncio.TimeoutError:
+        log.warning("demo warm timed out")
+    return {"status": "warm"}

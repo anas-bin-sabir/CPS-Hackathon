@@ -136,6 +136,7 @@ export const fr: Messages = {
   // Summary labels
   "labels.aria": "À propos de ce résumé",
   "labels.geminiFallback": "Organisé par Gemini (secours)",
+  "labels.groqFallback": "Organisé par une IA de secours (GPT-OSS)",
   "labels.pictogramsOnly": "Seulement à partir de pictogrammes",
   "labels.translatedByAi": "Traduit par IA",
 

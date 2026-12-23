@@ -161,12 +161,14 @@ TACIT is an **augmentative and alternative communication (AAC)** tool. It helps 
 
 ### Guest login
 
-No email or password is needed. On the [sign-in page](https://medtacit.vercel.app/login):
+No email or password is needed. Tap **Try as guest** on the landing page (or open [/try](https://medtacit.vercel.app/try)) and choose a side:
 
-| Role        | How to sign in                                                                                                        |
-| ----------- | --------------------------------------------------------------------------------------------------------------------- |
-| **Patient** | Tap **Try as patient**. You get a fresh guest patient account.                                                        |
-| **Doctor**  | Tap **Try as doctor**. Every guest shares one demo doctor account, which sees the summaries shared by guest patients. |
+| Role        | How to sign in                                                                                                                                                                                                                      |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Patient** | Tap **Try as patient**. You get a fresh guest patient account with a short sample history: one summary the doctor answered with a next step and follow-up questions (tap **Answer**), and one waiting. Samples are labeled.        |
+| **Doctor**  | Tap **Try as doctor**. Every guest shares one demo doctor, whose queue already holds a working clinic: urgent and high-pain cases with red flags, patients writing in Urdu, Punjabi and Arabic, a reply to earlier questions, and reviewed cases. Summaries shared by guest patients join it live. |
+
+The demo doctor's sample patients are fictional and are refreshed every 30 minutes, so one visitor marking everything reviewed doesn't empty the queue for the next.
 
 > [!TIP]
 > To see both sides, open the app as a patient on your phone and as the doctor on a laptop. Share a summary as the patient and it appears in the doctor's queue.
@@ -254,6 +256,12 @@ update public.profiles set role = 'admin' where id = '<your user id>';
 
 After deploying, `GET /health/supabase` on the API should return `"supabase": "ok"`.
 
+**Before a live demo:** `.github/workflows/keep-warm.yml` calls the API every 10 minutes, so Render's free plan never puts it to sleep and the demo doctor's queue stays fresh. 10–15 minutes before presenting, run the end-to-end check against the deployed API:
+
+```bash
+cd backend && uv run python -m scripts.preflight   # ends with READY FOR THE PITCH, or lists what failed
+```
+
 ### Tests
 
 ```bash
@@ -281,6 +289,7 @@ All calls go through the FastAPI backend; no AI key reaches the browser.
 | Whisper large-v3      | [Groq](https://groq.com)                                           | Speech to text                                                               |
 | Gemini 3.5 Flash-Lite | Google                                                             | Translation between the patient's language and English (including the doctor's follow-up questions, with a back-translation); fallback structuring and question drafting |
 | MedGemma 2 E4B        | Google (open weights, self-hosted on a Hugging Face ZeroGPU Space) | Structuring patient input into a clinical summary; drafting follow-up questions for the doctor to edit |
+| GPT-OSS 120B          | [Groq](https://groq.com)                                           | Last AI fallback for structuring, translation and question drafting, on a separate provider and quota (labeled "GPT-OSS (fallback)") |
 
 ### Boilerplate
 
@@ -397,5 +406,6 @@ Browsers read through Supabase under RLS and never write directly. All writes an
 
 - The "no diagnosis" and "no invented symptoms" checks are code checks on the model's output (`backend/app/models/summary.py`). They catch quotes that are not in the patient's words and disease names the patient did not say. They cannot catch a wrong reading of words the patient did say, so every card is shown to the patient to confirm before anything reaches a doctor.
 - Speech recognition has not been measured on dysarthric speech. Whisper's own low-confidence scores mark doubtful parts of the transcript, and the patient corrects them. We make no accuracy claim.
+- AI providers are tried in order: MedGemma, then Gemini (each model in `GEMINI_FALLBACK_MODELS`, since free-tier limits are per model), then GPT-OSS on Groq. A provider that just failed is tried last for a minute, and MedGemma is skipped for 10 minutes once its daily GPU quota runs out. Every fallback is labeled. For a busy public demo, enable billing on the Gemini key.
 - When a provider is down, the app returns a cached sample for the scripted demo sentence and labels it "Sample response". Other input then gets a pictogram-only summary.
 - Guest accounts are for the demo and share one clinic.
