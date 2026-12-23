@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  Loader2,
   ArrowRight,
   FileText,
   Inbox,
@@ -18,7 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BarList,
   CHART,
@@ -34,7 +35,7 @@ import {
 } from "@/components/admin/dashboard-charts";
 import { ErrorState } from "@/components/shared/query-states";
 import { AdminDashboardSkeleton } from "@/components/shared/skeletons";
-import { adminQueries } from "@/hooks/use-admin-data";
+import { adminQueries, useLiveAdminStats } from "@/hooks/use-admin-data";
 import { LANGUAGES } from "@/lib/languages";
 import { cn } from "@/lib/utils";
 import type { AdminStats, SummaryStatus } from "@/types";
@@ -87,6 +88,23 @@ const languageLabel = (code: string) => {
   return l ? `${l.english}` : code.toUpperCase();
 };
 
+const formatClock = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+/** True once `active` has stayed true for `ms` milliseconds. */
+function useSlowFlag(active: boolean, ms: number) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    const t = setTimeout(() => setSlow(true), ms);
+    return () => {
+      clearTimeout(t);
+      setSlow(false);
+    };
+  }, [active, ms]);
+  return slow;
+}
+
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 /** Running total, so a sparkline reads as growth over the period rather than daily spikes. */
 const cumulative = (xs: number[]) => xs.map((_, i) => sum(xs.slice(0, i + 1)));
@@ -94,8 +112,12 @@ const cumulative = (xs: number[]) => xs.map((_, i) => sum(xs.slice(0, i + 1)));
 export default function AdminDashboard() {
   const [days, setDays] = useState<number>(30);
   // Keeps the previous range on screen while another loads (placeholderData in adminQueries.stats).
-  const query = useQuery({ ...adminQueries.stats(days), refetchInterval: 60_000 });
+  // Live: summary changes trigger a refetch at once; the 30 s poll also catches new accounts.
+  const live = useLiveAdminStats();
+  const query = useQuery({ ...adminQueries.stats(days), refetchInterval: 30_000 });
   const stats = query.data;
+  // A slow first load is usually the free API host waking up (up to about a minute).
+  const slow = useSlowFlag(query.isLoading, 5000);
 
   return (
     <div className="flex flex-col gap-6">
@@ -139,17 +161,35 @@ export default function AdminDashboard() {
       </div>
 
       {query.isLoading ? (
-        <AdminDashboardSkeleton />
-      ) : query.isError || !stats ? (
+        <>
+          {slow ? (
+            <p role="status" className="flex items-center gap-2 rounded-2xl bg-tint px-4 py-3 text-sm text-ink">
+              <Loader2 size={16} aria-hidden className="animate-spin text-primary-strong" />
+              The server is waking up. This can take up to a minute the first time.
+            </p>
+          ) : null}
+          <AdminDashboardSkeleton />
+        </>
+      ) : !stats ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <DashboardBody stats={stats} />
+        <>
+          {query.isError ? (
+            // A background refresh failed: keep the last numbers on screen instead of an error page.
+            <p role="status" className="flex flex-wrap items-center gap-2 rounded-2xl bg-warning/10 px-4 py-3 text-sm text-ink">
+              <AlertTriangle size={16} aria-hidden className="text-warning" />
+              Couldn&apos;t refresh just now. Showing numbers from {formatClock(stats.generated_at)}. Trying again
+              automatically.
+            </p>
+          ) : null}
+          <DashboardBody stats={stats} live={live} />
+        </>
       )}
     </div>
   );
 }
 
-function DashboardBody({ stats }: { stats: AdminStats }) {
+function DashboardBody({ stats, live }: { stats: AdminStats; live: boolean }) {
   const { users, summaries } = stats;
   const period = `last ${stats.days} days`;
   const createdSeries = cumulative(stats.summaries_by_day.map((d) => d.created));
@@ -335,8 +375,8 @@ function DashboardBody({ stats }: { stats: AdminStats }) {
 
       <p className="flex items-center gap-2 text-xs text-muted">
         <ShieldCheck size={14} aria-hidden className="text-primary-strong" />
-        Counted in the database from status, dates and settings only. Updated{" "}
-        {new Date(stats.generated_at).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" })}, refreshes every minute.
+        Counted in the database from status, dates and settings only. Updated {formatClock(stats.generated_at)}.{" "}
+        {live ? "Live: updates as summaries change." : "Refreshes every 30 seconds."}
       </p>
     </>
   );

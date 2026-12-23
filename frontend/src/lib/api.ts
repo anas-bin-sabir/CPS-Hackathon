@@ -59,6 +59,15 @@ async function send<T>(path: string, init: RequestInit, token: string | null): P
   return res.status === 204 ? (undefined as T) : res.json();
 }
 
+/**
+ * Errors worth retrying: the request never got an answer from our API (network drop, CORS-less
+ * proxy error page, server waking up) or the proxy/API said "try again" (429, 502, 503, 504).
+ */
+export function isTransientError(err: unknown): boolean {
+  if (err instanceof TypeError) return true; // fetch() itself failed
+  return err instanceof ApiError && [408, 429, 502, 503, 504].includes(err.status);
+}
+
 /** Message for a session that can't be refreshed. Shown instead of the backend's raw token error. */
 export const SESSION_ENDED = "Your session ended. Please sign in again.";
 
@@ -96,9 +105,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     return await authedRequest<T>(path, init);
   } catch (err) {
-    // A short network or Supabase blip (503, or fetch failing outright). Reads are safe to repeat,
-    // so try once more before showing an error. Writes are never repeated automatically.
-    const transient = err instanceof TypeError || (err instanceof ApiError && err.status === 503);
+    // A short network, proxy or Supabase blip (fetch failing outright, or 502/503/504 from Render's
+    // proxy while the API restarts or wakes up). Reads are safe to repeat, so try once more before
+    // showing an error. Writes are never repeated automatically.
+    const transient = isTransientError(err);
     if (!isRead || !transient) throw err;
     await new Promise((r) => setTimeout(r, 800));
     return authedRequest<T>(path, init);

@@ -1,6 +1,7 @@
 "use client";
 
 import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { getSupabase } from "@/lib/supabase";
 import type { AuditEntry, Pictogram, Profile } from "@/types";
@@ -184,3 +185,30 @@ export const patchProfile =
   (id: string, change: Partial<Profile>) =>
   (list: Profile[]): Profile[] =>
     list.map((p) => (p.id === id ? { ...p, ...change } : p));
+
+/**
+ * Live dashboard: refetch the stats when anything changes, instead of waiting for the next poll.
+ * Listens to public.summary_events (metadata only: id, patient, status, time; admins may read it
+ * through RLS) over Supabase Realtime. Bursts are batched into one refetch after 1.5 s.
+ */
+export function useLiveAdminStats() {
+  const qc = useQueryClient();
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    const sb = getSupabase();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void qc.invalidateQueries({ queryKey: ["admin", "stats"] }), 1500);
+    };
+    const channel = sb
+      .channel("admin-summary-events")
+      .on("postgres_changes", { event: "*", schema: "public", table: "summary_events" }, refresh)
+      .subscribe((status) => setLive(status === "SUBSCRIBED"));
+    return () => {
+      clearTimeout(timer);
+      void sb.removeChannel(channel);
+    };
+  }, [qc]);
+  return live;
+}
