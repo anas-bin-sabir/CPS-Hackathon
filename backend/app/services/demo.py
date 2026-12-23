@@ -23,6 +23,10 @@ DEMO_STRUCTURED: dict[str, Any] = {
     ],
     "relieving_factors": [],
     "missing_information": ["Does the pain spread to the arm, jaw or back?"],
+    "overview": (
+        "The patient reports chest pain since yesterday that gets worse when breathing deeply. "
+        "Not yet known: how severe it is."
+    ),
 }
 
 # Field values of the demo summary in Urdu, keyed by field key. `location` and `severity` come from

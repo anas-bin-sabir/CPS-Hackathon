@@ -63,11 +63,16 @@ type Field = { value: string; evidence: string; source: Source };
   "associated_symptoms": [],
   "aggravating_factors": [{ "value": "Deep breathing", "evidence": "worse when I breathe deeply", "source": "speech" }],
   "relieving_factors": [],
-  "missing_information": ["Does the pain spread to the arm, jaw or back?"]
+  "missing_information": ["Does the pain spread to the arm, jaw or back?"],
+  "overview": "The patient reports chest pain since yesterday, worse with deep breathing. Not yet known: how long it has lasted."
 }
 ```
 
 Single fields can be `null`. List fields are arrays of `Field`. There is no diagnosis field.
+
+`overview` is 2 or 3 plain sentences for the doctor, written by the model in the same structuring call. Code keeps it only if it gives no advice, names no condition the patient didn't use, and at least 85% of its content words come from the patient's words, the checked fields or a short list of reporting words ("reports", "not yet known", ...). Otherwise, and whenever the patient edits or removes an item (edit or share), it is rebuilt from the remaining fields only. `localized.overview` holds the patient-language version shown on the review and confirmation screens. It is not a separately confirmed item: the patient confirms the items it is built from.
+
+Severity must be a level (a number or a word such as "mild" or "very bad"); a misfiled symptom such as "Tired" is dropped.
 
 Field keys used for confirmation and editing: `chief_complaint`, `location`, `onset`, `duration`, `severity`, and `associated_symptoms.0`, `aggravating_factors.1`, and so on for list items.
 
@@ -192,7 +197,27 @@ If translation fails, the input texts come back unchanged with `translation_by: 
 
 **`POST /doctor/summaries/{id}/review`** → `shared -> reviewed`, sets `reviewed_at` and `reviewed_by`, writes a `summary.review` audit entry. Returns the row (without patient-only columns). Idempotent if already reviewed. The patient detail page uses this route, not a direct Supabase read, so every view is logged.
 
-The dashboard queue and patient list read directly from Supabase (RLS-limited) and subscribe to Realtime on `summaries`.
+`GET /doctor/summaries/{id}` also returns:
+- `changes`: compared with the patient's previous shared summary, in code: `{ previous_id, previous_shared_at, previous_chief_complaint, pain_before, pain_now, new_symptoms[], no_longer_mentioned[] }`, or `null`.
+- `response`: the `doctor_responses` row, or `null`.
+- `note`: this doctor's own private note `{ note, updated_at }`, or `null`.
+- `answering`: if this summary answers earlier follow-up questions, `{ summary_id, questions[] (English), sent_at }`.
+
+**`POST /doctor/summaries/{id}/suggest-questions`** → `{ questions: string[] (≤ 3), suggested_by: "medgemma-space" | "medgemma-ollama" | "gemini-fallback" | "rules" }`. MedGemma drafts follow-up questions from `confirmed_content` and the patient's communication needs. Questions naming a condition the patient didn't mention, or giving advice, are dropped. If every model fails, the summary's `missing_information` and fixed templates are used (`rules`). Shares the AI rate limit. Nothing is sent to the patient.
+
+**`POST /doctor/summaries/{id}/translate-questions`** JSON `{ "questions": [string ≤ 160, ≤ 3] }` → `{ language, questions: [{ en, text, back, translation_by, meaning_kept }] }`. `text` is the patient-language version, `back` its translation back to English, `meaning_kept` a rough word-overlap check. Shares the AI rate limit.
+
+**`PUT /doctor/summaries/{id}/response`** JSON `{ "next_step": "urgent_care" | "come_today" | "book_appointment" | "discuss_at_visit" | "no_action" | null, "questions": [{ en, text, translation_by }] (≤ 3) }` → the `doctor_responses` row. At least one of the two. Upserts (one response per summary), marks the summary `reviewed` if it was `shared`, writes a `summary.respond` audit entry.
+
+**`PUT /doctor/summaries/{id}/note`** JSON `{ "note": string ≤ 2000 }` → `{ note }`. Private to this doctor; an empty note deletes it.
+
+The dashboard queue and patient lists use `doctor_summary_list` and listen to `summary_events` (see "Doctor lists" above).
+
+### Doctor responses (`public.doctor_responses`, `public.doctor_notes`)
+
+- `doctor_responses`: `summary_id` (primary key), `patient_id`, `doctor_id`, `next_step`, `questions` (jsonb, ≤ 3 `{ en, text, translation_by }`), `language`, `sent_at`, `updated_at`. The patient reads their own under RLS ("responses: patient reads own"). Doctors go through FastAPI. Admins have no policy. A write touches `summary_events.updated_at` so the patient's history refreshes through Realtime.
+- `doctor_notes`: `(summary_id, doctor_id)` primary key, `note`, `updated_at`. No browser grant at all; only the author reads it through FastAPI.
+- `summaries.follow_up_of`: set when a summary answers questions about an earlier one. `POST /summaries` accepts `follow_up_of`, only for the patient's own summary with doctor questions (else 422).
 
 ### Admin
 

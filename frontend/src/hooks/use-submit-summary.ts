@@ -86,6 +86,7 @@ export function useSubmitSummary() {
             translated_text: text ? translated : null,
             input_modes: modes.length ? [...modes] : text ? ["text"] : ["pictogram"],
             pictograms: s.pictograms,
+            follow_up_of: s.followUpOf,
           });
           summaryId = created.id;
           // Remember the draft so "Try again" after a structuring error doesn't create a second one.

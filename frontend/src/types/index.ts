@@ -17,6 +17,8 @@ export type StructuredSummary = {
   aggravating_factors: Field[];
   relieving_factors: Field[];
   missing_information: string[];
+  /** A few plain sentences for the doctor, written by the AI from the patient's words (checked in code). */
+  overview?: string | null;
 };
 
 export const SINGLE_FIELDS = ["chief_complaint", "location", "onset", "duration", "severity"] as const;
@@ -80,9 +82,45 @@ export type Summary = {
   shared_at: string | null;
   reviewed_at: string | null;
   reviewed_by: string | null;
+  /** Set when this summary answers a doctor's follow-up questions about an earlier one. */
+  follow_up_of?: string | null;
   created_at: string;
   updated_at: string;
 };
+
+/** What the doctor asks the patient to do next. Shown to the patient as a fixed, translated phrase. */
+export type NextStep = "come_today" | "book_appointment" | "urgent_care" | "discuss_at_visit" | "no_action";
+export const NEXT_STEPS: readonly NextStep[] = ["urgent_care", "come_today", "book_appointment", "discuss_at_visit", "no_action"];
+
+/** A follow-up question: the doctor's English and the patient-language text the doctor approved. */
+export type ResponseQuestion = { en: string; text: string; translation_by: TranslationBy };
+
+/** public.doctor_responses: one per summary. The patient reads their own through RLS. */
+export type DoctorResponse = {
+  summary_id: string;
+  patient_id: string;
+  doctor_id: string | null;
+  next_step: NextStep | null;
+  questions: ResponseQuestion[];
+  language: string;
+  sent_at: string;
+  updated_at: string;
+};
+
+/** Compared with the patient's previous shared summary, in code (no AI). */
+export type SummaryChanges = {
+  previous_id: string;
+  previous_shared_at: string | null;
+  previous_chief_complaint: string | null;
+  pain_before: number | null;
+  pain_now: number | null;
+  new_symptoms: string[];
+  no_longer_mentioned: string[];
+};
+
+/** A question translated for the patient, with a back-translation for the doctor to check. */
+export type TranslatedQuestion = ResponseQuestion & { back: string; meaning_kept: boolean };
+export type QuestionSource = "medgemma-space" | "medgemma-ollama" | "gemini-fallback" | "rules";
 
 /** Patient may edit and confirm in these states. */
 export const EDITABLE_STATUSES: readonly SummaryStatus[] = ["awaiting_confirmation", "confirmed"];
@@ -138,6 +176,12 @@ export type DoctorSummary = Omit<Summary, "draft_content" | "localized" | "updat
   /** Rule-based reasons this summary may need quick attention. Not a diagnosis. */
   red_flags?: RedFlag[];
   patient: Pick<Profile, "id" | "display_name" | "preferences" | "communication_needs">;
+  changes?: SummaryChanges | null;
+  response?: DoctorResponse | null;
+  /** The doctor's own private note. Never shown to the patient or admins. */
+  note?: { note: string; updated_at: string } | null;
+  /** The follow-up questions this summary answers. */
+  answering?: { summary_id: string; questions: string[]; sent_at: string | null } | null;
 };
 
 /** Flatten a structured summary into [key, field] pairs, e.g. ["aggravating_factors.0", {...}]. */

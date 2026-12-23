@@ -112,6 +112,8 @@ def db(monkeypatch):
     import app.auth as auth
 
     monkeypatch.setattr(auth, "_verify_token", verify)
+    # Profiles are cached per process for a few seconds; each test seeds its own.
+    auth._profile_cache.clear()
     return fake
 
 

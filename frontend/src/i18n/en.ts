@@ -324,6 +324,23 @@ export const en = {
   "demo.notice": "Demo only. Don't enter real medical information.",
   "demo.account": "Demo account",
   "common.cancel": "Cancel",
+  // Doctor reply and follow-up answers
+  "reply.title": "From your doctor",
+  "reply.nextStep": "What to do next",
+  "next.come_today": "Please come in today.",
+  "next.book_appointment": "Please book an appointment.",
+  "next.urgent_care": "Please go to urgent care or the emergency department now.",
+  "next.discuss_at_visit": "We will talk about this at your next visit.",
+  "next.no_action": "No action is needed for now.",
+  "reply.asks": "Your doctor asks:",
+  "reply.autoTranslated": "Translated automatically.",
+  "reply.answer": "Answer",
+  "reply.answered": "Answered",
+  "followUp.banner": "You are answering your doctor's questions",
+  "followUp.stop": "Stop answering",
+  "followUp.chip": "Answer to your doctor's questions",
+  "overview.title": "How your doctor will read it",
+  "overview.note": "Written by AI from your words. If something is wrong, change or remove the item below.",
 } as const;
 
 export type Messages = { [K in keyof typeof en]: string

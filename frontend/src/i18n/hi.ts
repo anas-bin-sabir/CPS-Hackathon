@@ -323,4 +323,22 @@ export const hi: Messages = {
   "demo.notice": "सिर्फ़ डेमो। असली मेडिकल जानकारी न डालें।",
   "demo.account": "डेमो खाता",
   "common.cancel": "रद्द करें",
+
+  // Doctor reply and follow-up answers
+  "reply.title": "आपके डॉक्टर की ओर से",
+  "reply.nextStep": "आगे क्या करें",
+  "next.come_today": "कृपया आज ही आएँ।",
+  "next.book_appointment": "कृपया अपॉइंटमेंट बुक करें।",
+  "next.urgent_care": "कृपया अभी आपातकालीन विभाग जाएँ।",
+  "next.discuss_at_visit": "हम आपकी अगली मुलाक़ात में इस पर बात करेंगे।",
+  "next.no_action": "अभी कुछ करने की ज़रूरत नहीं है।",
+  "reply.asks": "आपके डॉक्टर पूछते हैं:",
+  "reply.autoTranslated": "अपने-आप अनुवाद किया गया।",
+  "reply.answer": "जवाब दें",
+  "reply.answered": "जवाब दे दिया",
+  "followUp.banner": "आप अपने डॉक्टर के सवालों का जवाब दे रहे हैं",
+  "followUp.stop": "जवाब देना बंद करें",
+  "followUp.chip": "डॉक्टर के सवालों का जवाब",
+  "overview.title": "आपके डॉक्टर इसे ऐसे पढ़ेंगे",
+  "overview.note": "यह AI ने आपके शब्दों से लिखा है। अगर कुछ गलत है, तो नीचे की चीज़ बदलें या हटाएँ।",
 };

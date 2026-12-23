@@ -1,5 +1,6 @@
 import { GuestHeaderButton } from "@/components/landing/demo-buttons";
 import Link from "next/link";
+import { ApiWarmUp } from "@/components/shared/api-warm-up";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 
 export const NAV = [
@@ -18,6 +19,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-line/70 bg-tint/90 backdrop-blur-md [html[data-contrast=high]_&]:border-ink [html[data-contrast=high]_&]:bg-background [html[data-contrast=high]_&]:backdrop-blur-none">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-6 py-2">
+        <ApiWarmUp />
         <Link
           href="/"
           className="inline-flex min-h-12 items-center gap-2 rounded-full text-xl font-bold tracking-tight text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"

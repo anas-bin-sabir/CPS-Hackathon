@@ -323,4 +323,22 @@ export const zh: Messages = {
   "demo.notice": "仅供演示。请不要输入真实的医疗信息。",
   "demo.account": "演示账户",
   "common.cancel": "取消",
+
+  // Doctor reply and follow-up answers
+  "reply.title": "来自您的医生",
+  "reply.nextStep": "下一步",
+  "next.come_today": "请今天就来。",
+  "next.book_appointment": "请预约就诊。",
+  "next.urgent_care": "请立即前往急诊。",
+  "next.discuss_at_visit": "我们会在您下次就诊时讨论这个问题。",
+  "next.no_action": "目前不需要做什么。",
+  "reply.asks": "您的医生问：",
+  "reply.autoTranslated": "自动翻译。",
+  "reply.answer": "回答",
+  "reply.answered": "已回答",
+  "followUp.banner": "您正在回答医生的问题",
+  "followUp.stop": "停止回答",
+  "followUp.chip": "对医生问题的回答",
+  "overview.title": "您的医生会这样阅读",
+  "overview.note": "由 AI 根据您的话写成。如有不对，请修改或删除下面的条目。",
 };

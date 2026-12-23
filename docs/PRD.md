@@ -117,7 +117,13 @@ All patient screens apply the settings chosen at onboarding: language, text size
   - typed text
   - the exact pictograms tapped
 - The patient's communication needs, for example "uses pictograms, prefers yes/no questions".
-- No reply box in the MVP (see section 13).
+- What changed since the patient's previous summary (pain level, new symptoms, symptoms no longer mentioned), compared in code with no AI.
+- If the summary answers the doctor's earlier questions, those questions.
+- **Respond** (see F14):
+  - Choose a next step from a fixed list (urgent care now, come in today, book an appointment, discuss at the next visit, no action needed). The patient sees it as a fixed, pre-translated phrase in their language. No AI.
+  - Send up to 3 follow-up questions. MedGemma can draft them, shaped to the patient's communication needs (yes/no questions if the patient prefers them); the doctor edits them. Gemini translates them into the patient's language and back into English, so the doctor can check the meaning before sending. A rough check warns when the back-translation drifts. The patient answers by speech, text or pictograms; the answer is a new summary, confirmed by the patient like any other, linked to the first one.
+  - A private note, visible only to that doctor (not the patient, other doctors or admins).
+  - Sending marks the summary reviewed. "Mark as reviewed" alone is still available.
 
 ### 5.3 Administrator
 
@@ -151,7 +157,8 @@ Admin screens live in an `(admin)` route group (new).
 1. Log in and open the dashboard queue. Flagged summaries appear first.
 2. Open a patient detail page.
 3. Check the summary against the original inputs, and read the patient's communication needs.
-4. Conduct the consultation, adapting to those needs.
+4. Choose a next step, send follow-up questions if something is missing, and keep a private note if useful.
+5. Conduct the consultation, adapting to those needs. Answers to follow-up questions arrive in the queue as new summaries.
 
 **Administrator**
 1. Log in to the admin area.
@@ -177,7 +184,7 @@ Admin screens live in an `(admin)` route group (new).
 | F11 | Doctor dashboard queue with urgent and high-pain flags | Must |
 | F12 | Searchable patient list | Must |
 | F13 | Patient detail with summary, original inputs (transcript, typed text, pictograms), provenance labels, and communication needs | Must |
-| F14 | Doctor reply to the patient | Deferred (section 13) |
+| F14 | Doctor reply to the patient: next step, follow-up questions, private note | Built (section 13) |
 | F15 | Admin user and role management, including doctor-patient access | Must |
 | F16 | Admin approval of doctor accounts | Must |
 | F17 | Admin pictogram library editing | Should |
@@ -252,5 +259,5 @@ See `tech_stack.md` for the token implementation.
 
 ## 13. Open decisions
 
-- **Doctor reply (F14):** deferred. An AI-converted reply conflicts with "the AI never talks to the patient", and Claude Haiku isn't free. Options: drop it, or let the doctor send a plain reply (optionally chosen from library pictograms) with no AI.
+- **Doctor reply (F14):** decided and built. The AI still never talks to the patient on its own: next steps are fixed phrases with no AI; follow-up questions are the doctor's words (MedGemma only drafts them for the doctor), translated by Gemini and sent only after the doctor has compared the back-translation. The patient sees "Translated automatically" on them. MedGemma never suggests a diagnosis, condition, test or treatment; questions that name a condition the patient didn't mention, or give advice, are dropped in code.
 - **Hackathon domain:** announced at T. This framing fits if the domain touches health, accessibility, or inclusion.

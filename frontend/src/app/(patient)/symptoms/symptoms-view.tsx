@@ -26,6 +26,7 @@ import { browser } from "react-dom";
 import { EmptyState, errorText } from "@/components/patient/page-states";
 import { PatientSummarySkeleton } from "@/components/shared/skeletons";
 import { patientValue, SummaryCard } from "@/components/patient/summary-card";
+import { SummaryOverview } from "@/components/patient/summary-overview";
 import { SummaryLabels } from "@/components/patient/summary-labels";
 import { Textarea } from "@/components/ui/textarea";
 import { useNow } from "@/hooks/use-now";
@@ -319,6 +320,7 @@ function Editable({ summary }: { summary: Summary }) {
   return (
     <>
       <SummaryLabels summary={summary} />
+      <SummaryOverview summary={summary} content={summary.draft_content} />
 
       {speaker.speaking && (
         <button type="button" onClick={speaker.stop} className={`${pill} self-start bg-night text-white`}>
@@ -551,6 +553,7 @@ function SharedReadOnly({ summary }: { summary: Summary }) {
       </p>
       <p className="text-muted">{t("common.sharedLocked")}</p>
       <SummaryLabels summary={summary} />
+      <SummaryOverview summary={summary} content={summary.confirmed_content} showNote={false} />
       {items.length > 0 && (
         <ul className="flex flex-col gap-4" aria-label={t("symptoms.whatYouShared")}>
           {items.map(([key, field]) => (

@@ -326,4 +326,22 @@ export const ur: Messages = {
   "demo.notice": "صرف ڈیمو۔ اصل طبی معلومات درج نہ کریں۔",
   "demo.account": "ڈیمو اکاؤنٹ",
   "common.cancel": "منسوخ کریں",
+
+  // Doctor reply and follow-up answers
+  "reply.title": "آپ کے ڈاکٹر کی طرف سے",
+  "reply.nextStep": "آگے کیا کرنا ہے",
+  "next.come_today": "براہ کرم آج ہی آئیں۔",
+  "next.book_appointment": "براہ کرم ملاقات کا وقت لیں۔",
+  "next.urgent_care": "براہ کرم ابھی ایمرجنسی یا فوری علاج کے مرکز جائیں۔",
+  "next.discuss_at_visit": "ہم اگلی ملاقات میں اس پر بات کریں گے۔",
+  "next.no_action": "فی الحال کچھ کرنے کی ضرورت نہیں۔",
+  "reply.asks": "آپ کے ڈاکٹر پوچھتے ہیں:",
+  "reply.autoTranslated": "خودکار ترجمہ۔",
+  "reply.answer": "جواب دیں",
+  "reply.answered": "جواب دے دیا",
+  "followUp.banner": "آپ اپنے ڈاکٹر کے سوالوں کا جواب دے رہے ہیں",
+  "followUp.stop": "جواب دینا بند کریں",
+  "followUp.chip": "ڈاکٹر کے سوالوں کا جواب",
+  "overview.title": "آپ کا ڈاکٹر اسے یوں پڑھے گا",
+  "overview.note": "یہ AI نے آپ کے الفاظ سے لکھا ہے۔ اگر کچھ غلط ہو تو نیچے والی چیز بدلیں یا ہٹا دیں۔",
 };

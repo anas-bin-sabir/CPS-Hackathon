@@ -7,8 +7,13 @@ import type {
   AdminStats,
   ArasaacResult,
   LabelSource,
+  DoctorResponse,
   DoctorSummary,
+  NextStep,
+  QuestionSource,
   RedFlag,
+  ResponseQuestion,
+  TranslatedQuestion,
   ItemConfirmation,
   PictogramTap,
   Preferences,
@@ -107,12 +112,57 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   } catch (err) {
     // A short network, proxy or Supabase blip (fetch failing outright, or 502/503/504 from Render's
     // proxy while the API restarts or wakes up). Reads are safe to repeat, so try once more before
-    // showing an error. Writes are never repeated automatically.
+    // showing an error. A write is repeated only if the API was really down (asleep on Render's
+    // free plan): then the first attempt never reached it, so repeating can't save twice.
     const transient = isTransientError(err);
-    if (!isRead || !transient) throw err;
+    if (!transient) throw err;
+    const wasDown = !(await apiIsUp());
+    if (wasDown) {
+      if (!(await waitForApi())) throw err;
+      return authedRequest<T>(path, init);
+    }
+    if (!isRead) throw err;
     await new Promise((r) => setTimeout(r, 800));
     return authedRequest<T>(path, init);
   }
+}
+
+async function apiIsUp(timeoutMs = 4000): Promise<boolean> {
+  try {
+    const res = await fetch(`${apiBaseUrl()}/health`, { signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+let waking: Promise<boolean> | null = null;
+
+/**
+ * Wait until the API answers /health, for up to about a minute (Render's free plan sleeps after a
+ * quiet period and takes 30 to 60 s to wake). Shared by every caller.
+ */
+export function waitForApi(): Promise<boolean> {
+  waking ??= (async () => {
+    const until = Date.now() + 70_000;
+    while (Date.now() < until) {
+      if (await apiIsUp(10_000)) return true;
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    return false;
+  })().finally(() => {
+    waking = null;
+  });
+  return waking;
+}
+
+let warmed = false;
+
+/** Fire-and-forget wake-up call, so the API is awake by the time the user taps Continue. */
+export function warmUpApi() {
+  if (warmed || typeof window === "undefined") return;
+  warmed = true;
+  void waitForApi();
 }
 
 async function authedRequest<T>(path: string, init: RequestInit): Promise<T> {
@@ -134,8 +184,14 @@ async function authedRequest<T>(path: string, init: RequestInit): Promise<T> {
 }
 
 /** Call for the few routes that work before sign-in (guest access). Sends no token. */
-function publicRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  return send<T>(path, init, null);
+async function publicRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  try {
+    return await send<T>(path, init, null);
+  } catch (err) {
+    // Same rule as request(): repeat only if the API was asleep, so the first call never arrived.
+    if (!isTransientError(err) || (await apiIsUp()) || !(await waitForApi())) throw err;
+    return send<T>(path, init, null);
+  }
 }
 
 const json = (body: unknown) => JSON.stringify(body);
@@ -181,6 +237,7 @@ export const api = {
     translated_text?: string | null;
     input_modes: string[];
     pictograms: PictogramTap[];
+    follow_up_of?: string | null;
   }) => request<Summary>("/summaries", { method: "POST", body: json(body) }),
   /** 202: returns the row in `processing` at once; the AI runs in the background. */
   structure: (id: string) => request<Summary>(`/summaries/${id}/structure`, { method: "POST" }),
@@ -196,6 +253,26 @@ export const api = {
   markReviewed: (id: string) =>
     request<Omit<DoctorSummary, "patient">>(`/doctor/summaries/${id}/review`, { method: "POST" }),
 
+  /** MedGemma drafts follow-up questions for the doctor to edit. Never sent automatically. */
+  suggestQuestions: (id: string) =>
+    request<{ questions: string[]; suggested_by: QuestionSource }>(`/doctor/summaries/${id}/suggest-questions`, {
+      method: "POST",
+    }),
+  /** The doctor's questions in the patient's language, with a back-translation to check. */
+  translateQuestions: (id: string, questions: string[]) =>
+    request<{ language: string; questions: TranslatedQuestion[] }>(`/doctor/summaries/${id}/translate-questions`, {
+      method: "POST",
+      body: json({ questions }),
+    }),
+  /** Send the next step and follow-up questions to the patient. Also marks the summary reviewed. */
+  sendResponse: (id: string, body: { next_step: NextStep | null; questions: ResponseQuestion[] }) =>
+    request<DoctorResponse>(`/doctor/summaries/${id}/response`, { method: "PUT", body: json(body) }),
+  /** Private note, visible only to this doctor. An empty note deletes it. */
+  saveNote: (id: string, note: string) =>
+    request<{ note: { note: string; updated_at: string } | null }>(`/doctor/summaries/${id}/note`, {
+      method: "PUT",
+      body: json({ note }),
+    }),
   // Admin
   setRole: (id: string, role: Role) => request<Profile>(`/admin/users/${id}/role`, { method: "POST", body: json({ role }) }),
   suspend: (id: string, suspended: boolean) =>

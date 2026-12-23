@@ -323,4 +323,22 @@ export const so: Messages = {
   "demo.notice": "Tijaabo keliya. Ha qorin macluumaad caafimaad oo dhab ah.",
   "demo.account": "Akoon tijaabo",
   "common.cancel": "Jooji",
+
+  // Doctor reply and follow-up answers
+  "reply.title": "Dhakhtarkaaga",
+  "reply.nextStep": "Waxa xiga",
+  "next.come_today": "Fadlan maanta imow.",
+  "next.book_appointment": "Fadlan ballan qabso.",
+  "next.urgent_care": "Fadlan hadda aad qaybta gurmadka degdegga ah.",
+  "next.discuss_at_visit": "Arrintan waxaan ka hadli doonaa booqashadaada xigta.",
+  "next.no_action": "Hadda waxba looma baahna.",
+  "reply.asks": "Dhakhtarkaagu wuxuu weydiinayaa:",
+  "reply.autoTranslated": "Si toos ah ayaa loo turjumay.",
+  "reply.answer": "Ka jawaab",
+  "reply.answered": "Waa laga jawaabay",
+  "followUp.banner": "Waxaad ka jawaabaysaa su'aalaha dhakhtarkaaga",
+  "followUp.stop": "Jooji jawaabta",
+  "followUp.chip": "Jawaabta su'aalaha dhakhtarka",
+  "overview.title": "Sidaan ayuu dhakhtarkaagu u akhrin doonaa",
+  "overview.note": "Waxaa qoray AI iyadoo ka duulaysa erayadaada. Haddii wax khaldan yihiin, beddel ama ka saar shayga hoose.",
 };

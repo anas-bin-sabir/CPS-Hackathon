@@ -1,11 +1,12 @@
 "use client";
 
-import { AlertTriangle, ArrowLeft, CheckCheck, Ear, FileText, Loader2, MessageSquareText, Quote } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCheck, Ear, FileText, History, Loader2, MessageCircleQuestion, MessageSquareText, Quote } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FlagBadges, InputModeIcons, ProvenanceBadge, ReviewStatusBadge } from "@/components/doctor/summary-badges";
+import { RespondPanel } from "@/components/doctor/respond-panel";
 import { OriginalInputsCard, StructuredSummaryCard } from "@/components/doctor/summary-detail";
 import { EmptyState, ErrorState } from "@/components/shared/query-states";
 import { DetailPageSkeleton, SummaryChipsSkeleton, SummaryPanelsSkeleton } from "@/components/shared/skeletons";
@@ -27,6 +28,58 @@ function preferenceNotes(p: Preferences | undefined): string[] {
   if (p.text_size === "large" || p.text_size === "xlarge") out.push("Uses large text");
   if (p.high_contrast) out.push("Uses high contrast");
   return out;
+}
+
+/** What changed since the patient's previous shared summary. Computed on the server in code, no AI. */
+function ChangesNote({ summary }: { summary: DoctorSummary }) {
+  const c = summary.changes;
+  if (!c) return null;
+  const parts: string[] = [];
+  if (c.pain_before !== null || c.pain_now !== null) {
+    const before = c.pain_before ?? "–";
+    const now = c.pain_now ?? "–";
+    if (before !== now) parts.push(`Pain ${before} → ${now} /10`);
+    else parts.push(`Pain unchanged (${now}/10)`);
+  }
+  if (c.new_symptoms.length) parts.push(`New: ${c.new_symptoms.join(", ")}`);
+  if (c.no_longer_mentioned.length) parts.push(`No longer mentioned: ${c.no_longer_mentioned.join(", ")}`);
+  if (!parts.length) parts.push(`Same as before${c.previous_chief_complaint ? ` (${c.previous_chief_complaint})` : ""}`);
+  return (
+    <div role="note" className="rounded-3xl bg-tint p-4">
+      <p className="flex items-center gap-2 font-semibold text-ink">
+        <History size={16} aria-hidden /> Since the last report
+        {c.previous_shared_at ? <span className="font-normal text-muted">({formatDateTime(c.previous_shared_at)})</span> : null}
+      </p>
+      <ul className="mt-1 list-disc ps-5 text-sm text-ink">
+        {parts.map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ul>
+      <p className="mt-1 text-xs text-muted">Compared field by field with the patient&apos;s previous summary. No AI.</p>
+    </div>
+  );
+}
+
+/** This summary answers follow-up questions the doctor sent earlier. */
+function AnsweringNote({ summary }: { summary: DoctorSummary }) {
+  const a = summary.answering;
+  if (!a?.questions.length) return null;
+  return (
+    <div role="note" className="rounded-3xl border-2 border-primary-strong/30 bg-tint p-4">
+      <p className="flex items-center gap-2 font-semibold text-ink">
+        <MessageCircleQuestion size={16} aria-hidden /> Answers your questions
+        {a.sent_at ? <span className="font-normal text-muted">from {formatDateTime(a.sent_at)}</span> : null}
+      </p>
+      <ul className="mt-1 list-disc ps-5 text-sm text-ink">
+        {a.questions.map((q) => (
+          <li key={q}>{q}</li>
+        ))}
+      </ul>
+      <Link href={`?summary=${encodeURIComponent(a.summary_id)}`} className="mt-1 inline-block text-sm font-medium text-primary-strong underline">
+        Open the earlier summary
+      </Link>
+    </div>
+  );
 }
 
 /** "Mark as reviewed" for a new summary; "Reviewed at …" once done. */
@@ -255,6 +308,8 @@ export function PatientDetail() {
                     <p className="mt-1 text-xs text-muted">Matched by fixed rules on the patient&apos;s confirmed words. Not a diagnosis.</p>
                   </div>
                 ) : null}
+                <AnsweringNote summary={detail.data} />
+                <ChangesNote summary={detail.data} />
               </div>
               <StructuredSummaryCard summary={detail.data} />
               <div className="sticky bottom-4 z-30 mt-6">
@@ -273,6 +328,7 @@ export function PatientDetail() {
               <OriginalInputsCard summary={detail.data} />
             </section>
           </div>
+          <RespondPanel summary={detail.data} />
           </div>
         ) : null
       ) : null}

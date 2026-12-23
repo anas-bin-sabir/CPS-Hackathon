@@ -1,7 +1,7 @@
 import type { Source, StructuredBy, StructuredSummary, TranslationBy } from "@/types";
 
 /** Clinical English labels for structured summary fields (doctor view). */
-export const FIELD_LABELS: Record<keyof Omit<StructuredSummary, "missing_information">, string> = {
+export const FIELD_LABELS: Record<keyof Omit<StructuredSummary, "missing_information" | "overview">, string> = {
   chief_complaint: "Chief complaint",
   location: "Location",
   onset: "Onset",

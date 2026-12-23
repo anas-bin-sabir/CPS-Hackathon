@@ -323,4 +323,22 @@ export const pa: Messages = {
   "demo.notice": "ਸਿਰਫ਼ ਡੈਮੋ। ਅਸਲ ਡਾਕਟਰੀ ਜਾਣਕਾਰੀ ਨਾ ਭਰੋ।",
   "demo.account": "ਡੈਮੋ ਖਾਤਾ",
   "common.cancel": "ਰੱਦ ਕਰੋ",
+
+  // Doctor reply and follow-up answers
+  "reply.title": "ਤੁਹਾਡੇ ਡਾਕਟਰ ਵੱਲੋਂ",
+  "reply.nextStep": "ਅੱਗੇ ਕੀ ਕਰਨਾ ਹੈ",
+  "next.come_today": "ਕਿਰਪਾ ਕਰਕੇ ਅੱਜ ਹੀ ਆਓ।",
+  "next.book_appointment": "ਕਿਰਪਾ ਕਰਕੇ ਮੁਲਾਕਾਤ ਦਾ ਸਮਾਂ ਲਓ।",
+  "next.urgent_care": "ਕਿਰਪਾ ਕਰਕੇ ਹੁਣੇ ਐਮਰਜੈਂਸੀ ਵਿਭਾਗ ਜਾਓ।",
+  "next.discuss_at_visit": "ਅਸੀਂ ਤੁਹਾਡੀ ਅਗਲੀ ਮੁਲਾਕਾਤ ਵਿੱਚ ਇਸ ਬਾਰੇ ਗੱਲ ਕਰਾਂਗੇ।",
+  "next.no_action": "ਹਾਲੇ ਕੁਝ ਕਰਨ ਦੀ ਲੋੜ ਨਹੀਂ।",
+  "reply.asks": "ਤੁਹਾਡੇ ਡਾਕਟਰ ਪੁੱਛਦੇ ਹਨ:",
+  "reply.autoTranslated": "ਆਪਣੇ-ਆਪ ਅਨੁਵਾਦ ਕੀਤਾ ਗਿਆ।",
+  "reply.answer": "ਜਵਾਬ ਦਿਓ",
+  "reply.answered": "ਜਵਾਬ ਦੇ ਦਿੱਤਾ",
+  "followUp.banner": "ਤੁਸੀਂ ਆਪਣੇ ਡਾਕਟਰ ਦੇ ਸਵਾਲਾਂ ਦਾ ਜਵਾਬ ਦੇ ਰਹੇ ਹੋ",
+  "followUp.stop": "ਜਵਾਬ ਦੇਣਾ ਬੰਦ ਕਰੋ",
+  "followUp.chip": "ਡਾਕਟਰ ਦੇ ਸਵਾਲਾਂ ਦਾ ਜਵਾਬ",
+  "overview.title": "ਤੁਹਾਡੇ ਡਾਕਟਰ ਇਸਨੂੰ ਇਉਂ ਪੜ੍ਹਨਗੇ",
+  "overview.note": "ਇਹ AI ਨੇ ਤੁਹਾਡੇ ਸ਼ਬਦਾਂ ਤੋਂ ਲਿਖਿਆ ਹੈ। ਜੇ ਕੁਝ ਗਲਤ ਹੈ, ਤਾਂ ਹੇਠਾਂ ਵਾਲੀ ਚੀਜ਼ ਬਦਲੋ ਜਾਂ ਹਟਾਓ।",
 };

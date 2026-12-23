@@ -304,3 +304,42 @@ export function useSummaryRealtime(onShared?: (summaryId: string) => void) {
     };
   }, [qc]);
 }
+
+/** Refresh the doctor lists after an action changed a summary's status. */
+function invalidateDoctorLists(qc: ReturnType<typeof useQueryClient>) {
+  void qc.invalidateQueries({ queryKey: ["doctor", "queue"] });
+  void qc.invalidateQueries({ queryKey: ["doctor", "patients"] });
+  void qc.invalidateQueries({ queryKey: ["doctor", "patient-summaries"] });
+}
+
+/** Send (or update) the next step and follow-up questions. The server also marks it reviewed. */
+export function useSendResponse(summaryId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Parameters<typeof api.sendResponse>[1]) => api.sendResponse(summaryId, body),
+    onSuccess: (response) => {
+      qc.setQueryData<DoctorSummary>(doctorKeys.summary(summaryId), (old) =>
+        old
+          ? {
+              ...old,
+              response,
+              status: "reviewed",
+              reviewed_at: old.reviewed_at ?? response.sent_at,
+            }
+          : old,
+      );
+      invalidateDoctorLists(qc);
+    },
+  });
+}
+
+/** Save the doctor's private note. An empty note deletes it. */
+export function useSaveNote(summaryId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (note: string) => api.saveNote(summaryId, note),
+    onSuccess: ({ note }) => {
+      qc.setQueryData<DoctorSummary>(doctorKeys.summary(summaryId), (old) => (old ? { ...old, note } : old));
+    },
+  });
+}

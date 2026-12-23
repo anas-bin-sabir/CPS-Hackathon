@@ -161,10 +161,10 @@ TACIT is an **augmentative and alternative communication (AAC)** tool. It helps 
 
 No email or password is needed. On the [sign-in page](https://medtacit.vercel.app/login):
 
-| Role | How to sign in |
-|---|---|
-| **Patient** | Tap **Try as patient**. You get a fresh guest patient account. |
-| **Doctor** | Tap **Try as doctor**. Every guest shares one demo doctor account, which sees the summaries shared by guest patients. |
+| Role        | How to sign in                                                                                                        |
+| ----------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Patient** | Tap **Try as patient**. You get a fresh guest patient account.                                                        |
+| **Doctor**  | Tap **Try as doctor**. Every guest shares one demo doctor account, which sees the summaries shared by guest patients. |
 
 > [!TIP]
 > To see both sides, open the app as a patient on your phone and as the doctor on a laptop. Share a summary as the patient and it appears in the doctor's queue.
@@ -245,10 +245,10 @@ update public.profiles set role = 'admin' where id = '<your user id>';
 
 ### Deploying
 
-| Part | Host | Settings |
-|---|---|---|
-| Frontend | Vercel | Root directory `frontend`, plus the three `NEXT_PUBLIC_` variables from `frontend/.env.example` |
-| Backend | Render | The Blueprint in `backend/render.yaml`. Enter the secrets in the Render dashboard and add the Vercel URL to `CORS_ORIGINS` |
+| Part     | Host   | Settings                                                                                                                   |
+| -------- | ------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Frontend | Vercel | Root directory `frontend`, plus the three `NEXT_PUBLIC_` variables from `frontend/.env.example`                            |
+| Backend  | Render | The Blueprint in `backend/render.yaml`. Enter the secrets in the Render dashboard and add the Vercel URL to `CORS_ORIGINS` |
 
 After deploying, `GET /health/supabase` on the API should return `"supabase": "ok"`.
 
@@ -274,11 +274,11 @@ The tests check the claims we make: a summary field with no real quote from the 
 
 All calls go through the FastAPI backend; no AI key reaches the browser.
 
-| Model | Provider | Used for |
-|---|---|---|
-| Whisper large-v3 | [Groq](https://groq.com) | Speech to text |
-| Gemini 3.5 Flash-Lite | Google | Translation between the patient's language and English; fallback structuring |
-| MedGemma 2 E4B | Google (open weights, self-hosted on a Hugging Face ZeroGPU Space) | Structuring patient input into a clinical summary |
+| Model                 | Provider                                                           | Used for                                                                     |
+| --------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Whisper large-v3      | [Groq](https://groq.com)                                           | Speech to text                                                               |
+| Gemini 3.5 Flash-Lite | Google                                                             | Translation between the patient's language and English (including the doctor's follow-up questions, with a back-translation); fallback structuring and question drafting |
+| MedGemma 2 E4B        | Google (open weights, self-hosted on a Hugging Face ZeroGPU Space) | Structuring patient input into a clinical summary; drafting follow-up questions for the doctor to edit |
 
 ### Boilerplate
 
@@ -288,6 +288,7 @@ All calls go through the FastAPI backend; no AI key reaches the browser.
 Components copied from component sites (adapted to the TACIT theme):
 
 <!-- COPIED-COMPONENTS -->
+
 - None.
 
 ### Major libraries

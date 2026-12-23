@@ -23,7 +23,7 @@ from app.db import get_db
 from app.rate_limit import structure_rate_limit
 from app.models.summary import LIST_FIELDS, SINGLE_FIELDS, PictogramTap, StructuredSummary, field_keys
 from app.services.red_flags import red_flags
-from app.services.structure import localize_summary, max_pain_from, structure_summary
+from app.services.structure import localize_summary, max_pain_from, refresh_overview, structure_summary
 from app.services.translate import translate_texts
 
 router = APIRouter()
@@ -49,6 +49,8 @@ class SummaryCreate(BaseModel):
     translated_text: str | None = Field(default=None, max_length=8000)
     input_modes: list[Literal["speech", "text", "pictogram"]] = Field(default_factory=list, max_length=3)
     pictograms: list[PictogramTap] = Field(default_factory=list, max_length=30)
+    # Answering a doctor's follow-up questions about this earlier summary.
+    follow_up_of: UUID | None = None
 
     @field_validator("original_text", "translated_text")
     @classmethod
@@ -375,11 +377,26 @@ async def create_summary(body: SummaryCreate, user: CurrentUser = Depends(requir
             modes.append("pictogram")
 
     db = await get_db()
+    follow_up_of = None
+    if body.follow_up_of:
+        # Only the patient's own summary, and only one their doctor asked questions about.
+        parent = await (
+            db.table("doctor_responses")
+            .select("summary_id, questions")
+            .eq("summary_id", str(body.follow_up_of))
+            .eq("patient_id", user.id)
+            .execute()
+        )
+        if not parent.data or not parent.data[0].get("questions"):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "There are no doctor questions to answer here")
+        follow_up_of = str(body.follow_up_of)
+
     res = await (
         db.table("summaries")
         .insert(
             {
                 "patient_id": user.id,
+                "follow_up_of": follow_up_of,
                 "status": "draft",
                 "patient_language": body.patient_language,
                 "inputs": {
@@ -445,6 +462,8 @@ async def patch_fields(summary_id: UUID, body: FieldsPatch, user: CurrentUser = 
     # apply_field_changes copied the English value into localized; restore the patient's own words.
     if edits and lang != "en":
         _, new_localized = apply_field_changes(content, row.get("localized"), edits, body.remove)
+    # The model's overview may describe what was just changed or removed: rebuild it from the fields.
+    new_content, new_localized = await refresh_overview(new_content, new_localized, lang)
 
     values: dict[str, Any] = {
         "draft_content": new_content,
@@ -491,6 +510,8 @@ async def share(summary_id: UUID, body: ShareBody, user: CurrentUser = Depends(r
     remaining = field_keys(StructuredSummary.model_validate(new_content))
     if not remaining:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Every item was marked wrong. Please add more in your own words.")
+    if wrong:
+        new_content, new_localized = await refresh_overview(new_content, new_localized, row.get("patient_language") or "en")
     confirmations = {k: "correct" for k in remaining}
 
     max_pain = row.get("max_pain")

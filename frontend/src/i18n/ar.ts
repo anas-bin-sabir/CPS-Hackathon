@@ -323,4 +323,22 @@ export const ar: Messages = {
   "demo.notice": "للعرض فقط. لا تُدخل معلومات طبية حقيقية.",
   "demo.account": "حساب تجريبي",
   "common.cancel": "إلغاء",
+
+  // Doctor reply and follow-up answers
+  "reply.title": "من طبيبك",
+  "reply.nextStep": "ماذا تفعل بعد ذلك",
+  "next.come_today": "يرجى الحضور اليوم.",
+  "next.book_appointment": "يرجى حجز موعد.",
+  "next.urgent_care": "يرجى التوجه إلى الطوارئ أو الرعاية العاجلة الآن.",
+  "next.discuss_at_visit": "سنتحدث عن هذا في زيارتك القادمة.",
+  "next.no_action": "لا حاجة لأي إجراء الآن.",
+  "reply.asks": "يسأل طبيبك:",
+  "reply.autoTranslated": "ترجمة تلقائية.",
+  "reply.answer": "أجب",
+  "reply.answered": "تمت الإجابة",
+  "followUp.banner": "أنت تجيب على أسئلة طبيبك",
+  "followUp.stop": "توقف عن الإجابة",
+  "followUp.chip": "إجابة على أسئلة طبيبك",
+  "overview.title": "هكذا سيقرأها طبيبك",
+  "overview.note": "كتبها الذكاء الاصطناعي من كلماتك. إذا كان هناك خطأ، غيّر البند أدناه أو احذفه.",
 };

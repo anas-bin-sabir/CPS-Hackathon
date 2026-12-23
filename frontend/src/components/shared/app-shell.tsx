@@ -9,6 +9,7 @@ import { useT } from "@/i18n";
 import type { MessageKey } from "@/i18n/en";
 import { cn } from "@/lib/utils";
 import { SHELL_SECTIONS, activeItem, isActivePath, type ShellSection } from "./nav-config";
+import { ApiWarmUp } from "./api-warm-up";
 import { DemoNotice } from "./demo-notice";
 import { ProfileMenu } from "./profile-menu";
 import { ThemeToggle } from "./theme-toggle";
@@ -71,6 +72,7 @@ export function AppShell({
       style={{ "--sidebar-w": collapsed ? "5.5rem" : "16rem" } as CSSProperties}
       className="flex w-full flex-1"
     >
+      <ApiWarmUp />
       <aside
         aria-label={config.translated ? t("nav.aria") : `${config.badge} navigation`}
         className="sticky top-0 hidden h-dvh w-[var(--sidebar-w)] shrink-0 flex-col border-e border-line bg-surface transition-[width] duration-200 lg:flex"

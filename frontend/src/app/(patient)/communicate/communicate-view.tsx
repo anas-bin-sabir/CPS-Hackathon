@@ -3,8 +3,9 @@
 import { ArrowRight, BookOpenCheck, FlaskConical, Keyboard, Loader2, Mic, RotateCcw, Shapes, Square } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { FollowUpBanner } from "@/components/patient/doctor-reply";
 import { SubmitProgress } from "@/components/patient/submit-progress";
 import { UnsureWords } from "@/components/patient/unsure-words";
 import { useProfile } from "@/hooks/use-profile";
@@ -348,6 +349,11 @@ export default function CommunicatePage() {
         <br />
         <span className="font-bold">{t("communicate.titleB")}</span>
       </h1>
+
+      {/* useSearchParams needs a Suspense boundary so the page shell can still prerender. */}
+      <Suspense fallback={null}>
+        <FollowUpBanner />
+      </Suspense>
 
       <div
         role="tablist"

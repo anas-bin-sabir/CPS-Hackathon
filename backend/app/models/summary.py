@@ -30,6 +30,9 @@ class StructuredSummary(BaseModel):
     aggravating_factors: list[Field] = []
     relieving_factors: list[Field] = []
     missing_information: list[str] = []
+    # A short plain-English description for the doctor, written by the model from the patient's
+    # words and checked in code (see clean_overview), or built from the fields (build_overview).
+    overview: str | None = PField(default=None, max_length=600)
 
 
 class PictogramTap(BaseModel):
@@ -119,6 +122,19 @@ def _evidence_ok(f: dict[str, Any], texts: list[str], tapped: set[str]) -> bool:
     return any(needle in _norm(t) for t in texts if t) and _value_ok(f, texts)
 
 
+_SEVERITY_WORDS = re.compile(
+    r"\d|mild|moderate|severe|slight|bad|worse|worst|terrible|strong|extreme|unbearable|intense|sharp|little|lot|very|unbearable",
+    re.I,
+)
+
+
+def _severity_ok(f: dict[str, Any]) -> bool:
+    """Severity must be a level ("7/10", "severe", "very bad"), not a symptom the model misfiled.
+    Non-Latin values (the patient's own script) are left to the evidence check."""
+    value = str(f.get("value") or "")
+    return not _mostly_latin(value) or bool(_SEVERITY_WORDS.search(value))
+
+
 def clean_summary(
     raw: dict[str, Any],
     *,
@@ -132,6 +148,8 @@ def clean_summary(
 
     for key in SINGLE_FIELDS:
         f = raw.get(key)
+        if key == "severity" and isinstance(f, dict) and not _severity_ok(f):
+            continue
         if isinstance(f, dict) and _evidence_ok(f, texts, tapped_ids):
             try:
                 out[key] = Field.model_validate(f)
@@ -151,7 +169,125 @@ def clean_summary(
     out["missing_information"] = [
         q.strip()[:300] for q in (raw.get("missing_information") or []) if isinstance(q, str) and q.strip()
     ][:10]
-    return StructuredSummary(**out)
+    summary = StructuredSummary(**out)
+    grounding = texts + [f.value for f in _all_fields(summary)] + [p.removeprefix("pictogram:") for p in tapped_ids]
+    overview = clean_overview(raw.get("overview"), grounding)
+    if overview and _contradicts_fields(overview, summary):
+        overview = None
+    summary.overview = overview or build_overview(summary)
+    return summary
+
+
+# ---------------------------------------------------------------------------
+# Overview: a few descriptive sentences for the doctor
+# ---------------------------------------------------------------------------
+
+# Words an overview may use without the patient having said them: reporting verbs and the names of
+# what is still unknown. Anything else must come from the patient's words or the checked fields.
+_OVERVIEW_ALLOWED = frozenset(
+    "patient patients reports reported report describes described describing says said states stated "
+    "mentions mentioned notes noted feels feeling feelings felt also additionally currently current "
+    "experiencing experiences experience episodes episode unclear unknown known not yet stated "
+    "onset start started starting began duration lasting lasted severity severe location where when "
+    "how long worse better made makes making with without since about around associated along "
+    "symptom symptoms complaint complains main primary concern concerns other further details detail "
+    "information provided given rated level scale pain specified exact exactly clear clearly out".split()
+)
+_ADVICE_RE = re.compile(r"\b(should|recommend|advise|suggest|consider|treat|treatment|medication|prescribe)\b", re.I)
+
+
+def _all_fields(s: StructuredSummary) -> list[Field]:
+    out = [getattr(s, k) for k in SINGLE_FIELDS if getattr(s, k) is not None]
+    for k in LIST_FIELDS:
+        out += getattr(s, k)
+    return out
+
+
+def clean_overview(text: Any, grounding: list[str]) -> str | None:
+    """Keep the model's overview only if it is short, gives no advice, names no condition the
+    patient didn't use, and nearly every content word is grounded in what the patient said."""
+    if not isinstance(text, str):
+        return None
+    text = " ".join(text.split()).strip()
+    if not text or len(text) > 600 or _ADVICE_RE.search(text):
+        return None
+    known = _norm(" ".join(grounding))
+    low = text.lower()
+    if any(term in low and term not in known for term in DIAGNOSIS_TERMS):
+        return None
+    if _mostly_latin(text):
+        allowed = _stems(" ".join(grounding)) | {w[:4] for w in _OVERVIEW_ALLOWED}
+        words = [w for w in _WORD.findall(low) if len(w) >= 4 and w not in _STOPWORDS]
+        if words and sum(1 for w in words if w[:4] in allowed) / len(words) < 0.85:
+            return None
+    return text
+
+
+_UNKNOWN_RE = re.compile(r"\b(not|un)\w*\s+(yet\s+)?(specified|stated|known|clear|mentioned|given|reported|provided)|\bunknown\b", re.I)
+_FIELD_WORDS = {
+    "severity": re.compile(r"sever|how bad|intensity|pain level", re.I),
+    "onset": re.compile(r"onset|when it start|when .* start|began", re.I),
+    "duration": re.compile(r"duration|how long|lasted", re.I),
+    "location": re.compile(r"location|where", re.I),
+}
+
+
+def _contradicts_fields(overview: str, s: StructuredSummary) -> bool:
+    """The overview says something is unknown that the summary actually has (e.g. "severity not
+    specified" when the patient tapped pain 6/10)."""
+    for sentence in re.split(r"(?<=[.!?])\s+", overview):
+        if not _UNKNOWN_RE.search(sentence):
+            continue
+        for key, pattern in _FIELD_WORDS.items():
+            if getattr(s, key) is not None and pattern.search(sentence):
+                return True
+    return False
+
+
+def _lower_first(v: str) -> str:
+    return v if len(v) > 1 and v[:2].isupper() else v[:1].lower() + v[1:]
+
+
+def _join(items: list[str]) -> str:
+    items = [_lower_first(i) for i in items]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def build_overview(s: StructuredSummary) -> str | None:
+    """Plain sentences from the checked fields only. Used when the model's overview is missing or
+    rejected, and whenever the patient edits or removes items."""
+    sentences: list[str] = []
+    symptoms = [f.value for f in s.associated_symptoms]
+    if s.chief_complaint:
+        first = f"The patient reports {_lower_first(s.chief_complaint.value)}"
+        if s.location:
+            first += f" ({_lower_first(s.location.value)})"
+        sentences.append(first + ".")
+    elif symptoms:
+        sentences.append(f"The patient reports {_join(symptoms)}.")
+        symptoms = []
+    elif s.location:
+        sentences.append(f"The patient points to the {_lower_first(s.location.value)}.")
+    timing = []
+    if s.onset:
+        timing.append(f"it started {_lower_first(s.onset.value)}")
+    if s.duration:
+        timing.append(f"it has lasted {_lower_first(s.duration.value)}")
+    if s.severity:
+        timing.append(f"severity {s.severity.value}")
+    if timing:
+        t = "; ".join(timing)
+        sentences.append(t[:1].upper() + t[1:] + ".")
+    if symptoms:
+        sentences.append(f"Also reports {_join(symptoms)}.")
+    if s.aggravating_factors:
+        sentences.append(f"Worse with {_join([f.value for f in s.aggravating_factors])}.")
+    if s.relieving_factors:
+        sentences.append(f"Better with {_join([f.value for f in s.relieving_factors])}.")
+    unknown = [label for key, label in (("onset", "when it started"), ("duration", "how long it has lasted"), ("severity", "how severe it is")) if getattr(s, key) is None]
+    if sentences and unknown:
+        sentences.append(f"Not yet known: {_join(unknown)}.")
+    return " ".join(sentences) or None
 
 
 def field_keys(s: StructuredSummary) -> list[str]:

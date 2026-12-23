@@ -18,7 +18,15 @@ import httpx
 from google.genai import types
 
 from app.config import get_settings
-from app.models.summary import LIST_FIELDS, SINGLE_FIELDS, StructuredSummary, clean_summary, field_keys, strip_instructions
+from app.models.summary import (
+    LIST_FIELDS,
+    SINGLE_FIELDS,
+    StructuredSummary,
+    build_overview,
+    clean_summary,
+    field_keys,
+    strip_instructions,
+)
 from app.services.demo import DEMO_STRUCTURED, DEMO_TRANSLATION, is_demo_text
 from app.services.translate import get_gemini_client, translate_texts
 
@@ -46,8 +54,9 @@ SUMMARY_JSON_SCHEMA: dict[str, Any] = {
         **{k: _NULLABLE_FIELD for k in SINGLE_FIELDS},
         **{k: _FIELD_LIST for k in LIST_FIELDS},
         "missing_information": {"type": "array", "items": {"type": "string"}},
+        "overview": {"type": "string"},
     },
-    "required": [*SINGLE_FIELDS, *LIST_FIELDS, "missing_information"],
+    "required": [*SINGLE_FIELDS, *LIST_FIELDS, "missing_information", "overview"],
 }
 
 STRUCTURE_PROMPT = Template(
@@ -60,6 +69,7 @@ Patient's original words (language: $patient_language):
 \"\"\"$original_text\"\"\"
 
 Pictograms the patient tapped (already recorded, you may cite these ids as evidence): $pictograms
+(pictogram:pain-N means pain N out of 10; body pictograms name a place; duration pictograms say how long.)
 
 Return ONLY a JSON object with exactly these keys and nothing else:
 {
@@ -71,7 +81,8 @@ Return ONLY a JSON object with exactly these keys and nothing else:
   "associated_symptoms": [Field, ...],
   "aggravating_factors": [Field, ...],
   "relieving_factors": [Field, ...],
-  "missing_information": [string, ...]
+  "missing_information": [string, ...],
+  "overview": string
 }
 where Field is {"value": short English label, "evidence": quote, "source": "$input_mode"}.
 
@@ -82,6 +93,10 @@ Rules:
 - No diagnosis, no possible conditions, no advice, no treatment.
 - If something a doctor would need is missing or unclear, add a short question to
   "missing_information" instead of guessing. Use null or [] for fields the patient did not mention.
+- "overview": 2 or 3 plain sentences for the doctor describing what the patient reported, in the
+  patient's own terms ("The patient reports ..."), and what is still unknown (for example when it
+  started or how severe it is). Use only what the patient said or tapped. Do not add symptoms,
+  causes or interpretations. No diagnosis, no condition names, no advice.
 - Output JSON only, no markdown, no commentary."""
 )
 
@@ -174,6 +189,8 @@ def _merge(model: dict[str, Any] | None, picto: dict[str, Any], text_source: str
             raw[k] = [x for x in (fix(i) for i in items) if x]
         mi = model.get("missing_information")
         raw["missing_information"] = [q for q in mi if isinstance(q, str)] if isinstance(mi, list) else []
+        if isinstance(model.get("overview"), str):
+            raw["overview"] = model["overview"]
 
     for k in SINGLE_FIELDS:
         if k in picto:
@@ -249,13 +266,13 @@ async def _call_space(prompt: str) -> Any:
         raise RuntimeError("space endpoint not found")
 
 
-async def _call_ollama(prompt: str) -> Any:
+async def _call_ollama(prompt: str, schema: dict[str, Any] | None = None) -> Any:
     s = get_settings()
     headers = {"Authorization": f"Bearer {s.ollama_auth_token}"} if s.ollama_auth_token else {}
     body = {
         "model": s.ollama_model,
         "messages": [{"role": "user", "content": prompt}],
-        "format": SUMMARY_JSON_SCHEMA,
+        "format": schema or SUMMARY_JSON_SCHEMA,
         "stream": False,
         "options": {"temperature": 0},
     }
@@ -265,7 +282,7 @@ async def _call_ollama(prompt: str) -> Any:
         return r.json()["message"]["content"]
 
 
-async def _call_gemini(prompt: str) -> Any:
+async def _call_gemini(prompt: str, schema: dict[str, Any] | None = None) -> Any:
     s = get_settings()
     resp = await get_gemini_client(s.gemini_api_key).aio.models.generate_content(
         model=s.gemini_model,
@@ -273,7 +290,7 @@ async def _call_gemini(prompt: str) -> Any:
         config=types.GenerateContentConfig(
             temperature=0,
             response_mime_type="application/json",
-            response_json_schema=SUMMARY_JSON_SCHEMA,
+            response_json_schema=schema or SUMMARY_JSON_SCHEMA,
         ),
     )
     return resp.text
@@ -363,7 +380,36 @@ async def localize_summary(structured: dict, target_language: str) -> tuple[dict
     summary = StructuredSummary.model_validate(structured)
     keys = field_keys(summary)
     values = [_field_value(summary, k) for k in keys]
-    if not keys or target_language.split("-")[0].lower() == "en":
-        return dict(zip(keys, values)), "none"
-    translated, by = await translate_texts(values, "en", target_language)
-    return dict(zip(keys, translated)), by
+    english = target_language.split("-")[0].lower() == "en"
+    if english:
+        out = dict(zip(keys, values))
+        if summary.overview:
+            out["overview"] = summary.overview
+        return out, "none"
+    out, by = {}, "none"
+    if keys:
+        translated, by = await translate_texts(values, "en", target_language)
+        out = dict(zip(keys, translated))
+    # Translated separately: the cached demo translations cover the fields but not free text, and
+    # one unknown string would otherwise make the whole batch fall back to English.
+    if summary.overview:
+        texts, ov_by = await translate_texts([summary.overview], "en", target_language)
+        if ov_by != "none" and texts:
+            out["overview"] = texts[0]
+    return out, by
+
+
+async def refresh_overview(content: dict, localized: dict[str, str] | None, language: str) -> tuple[dict, dict[str, str]]:
+    """After the patient edits or removes items, the model's overview may describe things that are
+    gone. Rebuild it from the remaining fields and translate it for the patient."""
+    summary = StructuredSummary.model_validate(content)
+    summary.overview = build_overview(summary)
+    loc = {k: v for k, v in (localized or {}).items() if k != "overview"}
+    if summary.overview:
+        if language.split("-")[0].lower() == "en":
+            loc["overview"] = summary.overview
+        else:
+            texts, by = await translate_texts([summary.overview], "en", language)
+            if by != "none" and texts:
+                loc["overview"] = texts[0]
+    return summary.model_dump(), loc

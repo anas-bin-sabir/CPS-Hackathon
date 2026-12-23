@@ -323,4 +323,22 @@ export const pl: Messages = {
   "demo.notice": "Tylko wersja demonstracyjna. Nie wpisuj prawdziwych danych medycznych.",
   "demo.account": "Konto demonstracyjne",
   "common.cancel": "Anuluj",
+
+  // Doctor reply and follow-up answers
+  "reply.title": "Od Twojego lekarza",
+  "reply.nextStep": "Co dalej",
+  "next.come_today": "Proszę przyjść dzisiaj.",
+  "next.book_appointment": "Proszę umówić wizytę.",
+  "next.urgent_care": "Proszę natychmiast udać się na SOR.",
+  "next.discuss_at_visit": "Porozmawiamy o tym na następnej wizycie.",
+  "next.no_action": "Na razie nic nie trzeba robić.",
+  "reply.asks": "Twój lekarz pyta:",
+  "reply.autoTranslated": "Przetłumaczono automatycznie.",
+  "reply.answer": "Odpowiedz",
+  "reply.answered": "Odpowiedziano",
+  "followUp.banner": "Odpowiadasz na pytania lekarza",
+  "followUp.stop": "Przestań odpowiadać",
+  "followUp.chip": "Odpowiedź na pytania lekarza",
+  "overview.title": "Tak przeczyta to Twój lekarz",
+  "overview.note": "Napisane przez AI na podstawie Twoich słów. Jeśli coś się nie zgadza, zmień lub usuń element poniżej.",
 };

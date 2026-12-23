@@ -16,12 +16,15 @@ type InputSessionState = {
   inputModes: InputMode[];
   pictograms: PictogramTap[];
   summaryId: string | null;
+  /** Answering a doctor's follow-up questions about this earlier summary. */
+  followUpOf: string | null;
   setLanguage: (language: string) => void;
   /** Set the patient's own words. `mode` records how they were entered. Empty text removes speech/text modes. */
   setText: (original: string, mode: "speech" | "text") => void;
   setTranslated: (translated: string) => void;
   togglePictogram: (tap: PictogramTap) => void;
   setSummaryId: (id: string | null) => void;
+  setFollowUpOf: (id: string | null) => void;
   reset: () => void;
 };
 
@@ -32,6 +35,7 @@ const initial = {
   inputModes: [] as InputMode[],
   pictograms: [] as PictogramTap[],
   summaryId: null as string | null,
+  followUpOf: null as string | null,
 };
 
 function withPictogramMode(modes: InputMode[], pictograms: PictogramTap[]): InputMode[] {
@@ -70,18 +74,20 @@ export const useInputSession = create<InputSessionState>()(
           return { pictograms: next, inputModes: withPictogramMode(s.inputModes, next), summaryId: null };
         }),
       setSummaryId: (summaryId) => set({ summaryId }),
+      setFollowUpOf: (followUpOf) => set({ followUpOf, summaryId: null }),
       reset: () => set((s) => ({ ...initial, language: s.language })),
     }),
     {
       name: "tacit-input",
       storage: createJSONStorage(() => sessionStorage),
-      partialize: ({ language, originalText, translatedText, inputModes, pictograms, summaryId }) => ({
+      partialize: ({ language, originalText, translatedText, inputModes, pictograms, summaryId, followUpOf }) => ({
         language,
         originalText,
         translatedText,
         inputModes,
         pictograms,
         summaryId,
+        followUpOf,
       }),
     },
   ),

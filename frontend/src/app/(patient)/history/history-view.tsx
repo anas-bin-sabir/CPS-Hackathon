@@ -9,6 +9,7 @@ import {
   Eye,
   History,
   Hourglass,
+  MessageCircleQuestion,
   PencilLine,
   Send,
   type LucideIcon,
@@ -16,19 +17,24 @@ import {
 import Link from "next/link";
 import { useId, useState } from "react";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { DoctorReplyCard } from "@/components/patient/doctor-reply";
 import { LearnedWords } from "@/components/patient/learned-words";
 import { EmptyState } from "@/components/patient/page-states";
 import { PatientHistorySkeleton } from "@/components/shared/skeletons";
 import { patientValue, SummaryCard } from "@/components/patient/summary-card";
 import { SummaryLabels } from "@/components/patient/summary-labels";
+import { useDoctorReplies } from "@/hooks/use-doctor-replies";
 import { useMySummaries } from "@/hooks/use-summary";
 import { formatDateTime, useT, type Translate } from "@/i18n";
 import { cn } from "@/lib/utils";
-import { fieldEntries, isSent, type Summary } from "@/types";
+import { fieldEntries, isSent, type DoctorResponse, type Summary } from "@/types";
 
 export function HistoryView() {
   const { summaries, isLoading, error, query } = useMySummaries();
+  const { replies } = useDoctorReplies();
   const t = useT();
+  // Summaries the patient wrote to answer a doctor's questions, by the summary asked about.
+  const answered = new Set((summaries ?? []).map((s) => s.follow_up_of).filter((id): id is string => !!id));
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 py-6">
@@ -61,7 +67,7 @@ export function HistoryView() {
       ) : (
         <ul className="flex flex-col gap-3">
           {summaries.map((s) => (
-            <HistoryItem key={s.id} summary={s} />
+            <HistoryItem key={s.id} summary={s} reply={replies?.get(s.id)} answered={answered.has(s.id)} />
           ))}
         </ul>
       )}
@@ -102,7 +108,7 @@ function statusChip(summary: Summary, t: Translate): Chip {
   }
 }
 
-function HistoryItem({ summary }: { summary: Summary }) {
+function HistoryItem({ summary, reply, answered }: { summary: Summary; reply?: DoctorResponse; answered: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -122,6 +128,11 @@ function HistoryItem({ summary }: { summary: Summary }) {
           <span className={cn("inline-flex items-center gap-1.5 font-medium", chip.tone)}>
             <ChipIcon size={16} aria-hidden /> {chip.text}
           </span>
+          {summary.follow_up_of ? (
+            <StatusBadge tone="info" icon={MessageCircleQuestion}>
+              {t("followUp.chip")}
+            </StatusBadge>
+          ) : null}
           {summary.urgent ? (
             <StatusBadge tone="urgent" icon={AlertTriangle}>
               {t("history.urgent")}
@@ -175,6 +186,7 @@ function HistoryItem({ summary }: { summary: Summary }) {
           <ChevronDown size={18} aria-hidden className={cn("transition", open && "rotate-180")} />
         </span>
       </button>
+      {reply ? <DoctorReplyCard reply={reply} answered={answered} /> : null}
       <div id={panelId} hidden={!open} className="flex flex-col gap-3 ps-3">
         {open && (
           <>

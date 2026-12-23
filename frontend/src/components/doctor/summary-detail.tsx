@@ -138,6 +138,16 @@ export function StructuredSummaryCard({ summary }: { summary: DoctorSummary }) {
 
   return (
     <div className="flex flex-col gap-6">
+      {s.overview ? (
+        <div className="rounded-3xl bg-tint p-4">
+          <p className="text-sm font-semibold text-primary-strong">Overview</p>
+          <p className="mt-1 text-lg leading-relaxed text-ink">{s.overview}</p>
+          <p className="mt-1 text-xs text-muted">
+            Written from the patient&apos;s words and checked in code: no diagnosis, nothing the patient didn&apos;t say. The patient
+            saw it in their language before sharing. Each item below links to the exact words.
+          </p>
+        </div>
+      ) : null}
       <dl>
         {rows.map(({ key, label, field }) =>
           field ? (

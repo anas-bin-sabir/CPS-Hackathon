@@ -11,6 +11,7 @@ import { EmptyState, errorText } from "@/components/patient/page-states";
 import { PatientSummarySkeleton } from "@/components/shared/skeletons";
 import { fieldLabel, patientValue, SummaryCard } from "@/components/patient/summary-card";
 import { RedFlagSuggestion } from "@/components/patient/red-flag-suggestion";
+import { SummaryOverview } from "@/components/patient/summary-overview";
 import { SummaryLabels } from "@/components/patient/summary-labels";
 import { useProfile } from "@/hooks/use-profile";
 import { useSpeak, type SpeechPart } from "@/hooks/use-speak";
@@ -172,6 +173,7 @@ function ConfirmBody({ summary }: { summary: Summary }) {
   return (
     <>
       <SummaryLabels summary={summary} />
+      <SummaryOverview summary={summary} content={summary.draft_content} />
 
       <div className="sticky top-20 z-30 rounded-full bg-surface/95 px-4 py-3 shadow-md ring-1 ring-line backdrop-blur">
         <div

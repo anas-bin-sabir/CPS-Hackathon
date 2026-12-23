@@ -1,10 +1,11 @@
 "use client";
 
 import { Angry, ArrowRight, Check, Frown, Laugh, Loader2, Meh, Smile, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { ArasaacCredit } from "@/components/patient/arasaac-credit";
 import { ArasaacImage } from "@/components/patient/arasaac-image";
 import { BODY_REGIONS, BodyMap, type BodyRegionSlug } from "@/components/patient/body-map";
+import { FollowUpBanner } from "@/components/patient/doctor-reply";
 import { SubmitProgress } from "@/components/patient/submit-progress";
 import { DEFAULT_PICTOGRAMS, pictogramLabel, usePictograms } from "@/hooks/use-pictograms";
 import { useProfile } from "@/hooks/use-profile";
@@ -92,6 +93,11 @@ export default function PictogramsPage() {
         <br />
         <span className="font-bold">{t("pictograms.titleB")}</span>
       </h1>
+
+      {/* useSearchParams needs a Suspense boundary so the page shell can still prerender. */}
+      <Suspense fallback={null}>
+        <FollowUpBanner />
+      </Suspense>
 
       {isLoading || !groups ? (
         <p role="status" className="flex items-center gap-2 text-muted">

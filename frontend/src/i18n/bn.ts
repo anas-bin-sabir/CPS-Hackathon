@@ -323,4 +323,22 @@ export const bn: Messages = {
   "demo.notice": "শুধু ডেমো। আসল চিকিৎসার তথ্য লিখবেন না।",
   "demo.account": "ডেমো অ্যাকাউন্ট",
   "common.cancel": "বাতিল",
+
+  // Doctor reply and follow-up answers
+  "reply.title": "আপনার ডাক্তারের কাছ থেকে",
+  "reply.nextStep": "এরপর কী করবেন",
+  "next.come_today": "অনুগ্রহ করে আজই আসুন।",
+  "next.book_appointment": "অনুগ্রহ করে একটি অ্যাপয়েন্টমেন্ট নিন।",
+  "next.urgent_care": "অনুগ্রহ করে এখনই জরুরি বিভাগে যান।",
+  "next.discuss_at_visit": "আপনার পরের সাক্ষাতে আমরা এ নিয়ে কথা বলব।",
+  "next.no_action": "এখন কিছু করার দরকার নেই।",
+  "reply.asks": "আপনার ডাক্তার জিজ্ঞেস করছেন:",
+  "reply.autoTranslated": "স্বয়ংক্রিয়ভাবে অনুবাদ করা।",
+  "reply.answer": "উত্তর দিন",
+  "reply.answered": "উত্তর দেওয়া হয়েছে",
+  "followUp.banner": "আপনি আপনার ডাক্তারের প্রশ্নের উত্তর দিচ্ছেন",
+  "followUp.stop": "উত্তর দেওয়া বন্ধ করুন",
+  "followUp.chip": "ডাক্তারের প্রশ্নের উত্তর",
+  "overview.title": "আপনার ডাক্তার এটি এভাবে পড়বেন",
+  "overview.note": "এটি AI আপনার কথা থেকে লিখেছে। কিছু ভুল হলে নিচের বিষয়টি বদলান বা সরিয়ে দিন।",
 };

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { DemoNotice } from "@/components/shared/demo-notice";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { ApiWarmUp } from "@/components/shared/api-warm-up";
 import { cn } from "@/lib/utils";
 
 /**
@@ -44,6 +45,7 @@ export function AuthShell({
         >
           {/* Labelled in the patient's language once they have one (onboarding); English before sign-in. */}
           <ThemeToggle translate className="absolute end-3 top-3" />
+          <ApiWarmUp />
           <AuthBrand compact={compact} />
           <div className={cn("w-full md:mx-0", wide ? "max-w-xl" : "max-w-md")}>{children}</div>
           {/* Sign-up, sign-in and onboarding: people may type personal details here. */}
