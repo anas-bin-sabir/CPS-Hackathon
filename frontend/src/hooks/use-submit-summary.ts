@@ -112,6 +112,7 @@ export function useSubmitSummary() {
         setStep("done");
         router.push(`/symptoms?id=${encodeURIComponent(started.id)}`);
       } catch (err) {
+        console.error("submit summary failed", err);
         setStep("idle");
         setError(friendlyError(err));
       }

@@ -2,8 +2,6 @@
 
 Companion to the TACIT Product Requirements Document (PRD). Built for the 48-hour hackathon: T = Monday 9:00, code freeze at T+48h, presentations from T+49h.
 
-> **Planning document only.** Per rules 3.1 and 3.2, no code from before T may go into the repo. Create the repo, and write every file listed here, after T.
-
 ---
 
 ## 0. How to read this plan
@@ -13,7 +11,7 @@ Companion to the TACIT Product Requirements Document (PRD). Built for the 48-hou
   - **A: Frontend.** Next.js, UI, accessibility, patient and doctor screens.
   - **B: AI and backend.** FastAPI, Whisper, Gemini, MedGemma, fallbacks.
   - **C: Data and admin.** Supabase schema, RLS, auth, admin screens, audit log, demo data, README.
-- **Priority tags** come from the PRD: **Must**, **Should**, **Deferred**. If you fall behind, cut using section 9.
+- **Priority tags** come from the PRD: **Must**, **Should**, **Deferred**. If you fall behind, cut using section 8.
 
 ---
 
@@ -32,28 +30,13 @@ These resolve conflicts between the PRD, the hackathon rules and the architectur
 | D7 | Per-item correct/wrong at confirmation | Pressing **Share with my doctor** sends all decisions at once. FastAPI writes a final summary version where "wrong" items have `origin = patient_removed`, hashes it, records the confirmation, and moves `awaiting_confirmation → confirmed → shared` in one request. | One action for the patient, but the confirmation still covers exactly what the doctor will read. |
 | D8 | Patient-language display | MedGemma outputs English. Gemini then translates each field into the patient's language. Each field stores `value_en` and `value_local`. | F9 and the "patient checks in their own language" goal. |
 | D9 | Communication needs (F13) | Onboarding adds optional chips: "prefers yes/no questions", "uses pictograms", "needs more time", "please write things down", plus a short free-text note. | The PRD shows these on the doctor page but never collects them. |
-| D10 | Doctor reply (F14) | **Not built.** Listed as future work in the pitch. | PRD section 13. Saves time. |
+| D10 | Doctor reply (F14) | Built after the core flow: next step, follow-up questions, private note. | PRD section 13. |
 | D11 | Languages | English and Urdu only for the hackathon (F19 "Should"). Urdu uses `dir="rtl"` and Noto Nastaliq Urdu. | Two languages tested well beat five tested badly. |
 | D12 | `tech_stack.md` | The PRD references it for design tokens. Step 1.3 below defines the tokens, so this plan works without it. | The file wasn't supplied with the PRD. |
 
 ---
 
-## 2. Before T (accounts and research only, no code)
-
-Do these on Sunday. None of them are project code, so they don't break rule 3.1.
-
-1. **Hugging Face account older than 30 days, with verified email.** Free ZeroGPU Spaces require this. If no teammate has one, MedGemma must run on the Ollama laptop instead. **Check this first.**
-2. **Accept the MedGemma 2 terms** (HAI-DEF) on the `google/medgemma-2-E4B-it` Hugging Face page so downloads aren't blocked on the day.
-3. **Create accounts and get API keys:** GitHub, Vercel, Render, Supabase, Groq (Whisper), Google AI Studio (Gemini). Store keys in a password manager, never in a file that could end up in the repo.
-4. **Install on the backup laptop:** Ollama, then `ollama pull medgemma2` (about 6.6 GB). Also install `cloudflared` for a tunnel.
-5. **Set spending caps** in every provider console that has one.
-6. **Read the ARASAAC license** (CC BY-NC-SA) and decide the ~40 pictograms you need (list of concepts only).
-7. **Write the demo script** in plain words (see section 8). This is a presentation plan, not code.
-8. **Ask organizers** whether reusing this design/PRD counts as "started beforehand". Get the answer in writing.
-
----
-
-## 3. Architecture
+## 2. Architecture
 
 ```
 Browser (Next.js on Vercel)
@@ -77,7 +60,7 @@ Browser (Next.js on Vercel)
 ### Repository layout
 
 ```
-tacit/                         (one public GitHub repo, created after T)
+tacit/                         (one public GitHub repo)
 ├── frontend/                  Next.js app
 │   └── src/
 │       ├── app/
@@ -103,7 +86,7 @@ tacit/                         (one public GitHub repo, created after T)
 
 ---
 
-## 4. Data model
+## 3. Data model
 
 Run in the Supabase SQL editor as `supabase/migrations/001_init.sql`. Turn on **Anonymous sign-ins** and **asymmetric JWT signing keys** in the dashboard first.
 
@@ -315,16 +298,15 @@ alter publication supabase_realtime add table public.submissions;
 
 ---
 
-## 5. Phase-by-phase steps
+## 4. Phase-by-phase steps
 
 ### Phase 0: Kickoff (T+0 → T+1)
 
 | Step | Owner | Task | Done when |
 |---|---|---|---|
-| 0.1 | All | Read the domain. Confirm TACIT fits (health, accessibility, inclusion). If not, stop and rescore ideas. | Decision made by T+0:30. |
-| 0.2 | C | Create a **public** GitHub repo, empty. First commit: `README.md` stub + `.gitignore` (below). | Repo is public, first commit after 9:00. |
+| 0.2 | C | Create a **public** GitHub repo, empty. First commit: `README.md` stub + `.gitignore` (below). | Repo is public. |
 | 0.3 | C | **Send the repo link to management.** | Link sent. Deadline is T+6h (15:00). |
-| 0.4 | All | Agree on section 1 decisions, the summary schema (section 4) and the demo script (section 8). | Written in `docs/decisions.md`. |
+| 0.4 | All | Agree on section 1 decisions, the summary schema (section 3) and the demo script (section 7). | Written in `docs/decisions.md`. |
 
 `.gitignore` (commit before any key exists on disk):
 ```
@@ -358,7 +340,7 @@ __pycache__/
 |---|---|---|
 | 1.7 | `medgemma-space/app.py`: Gradio app with one function `structure(prompt: str) -> str`, decorated with `@spaces.GPU`, loading `google/medgemma-2-E4B-it` with Transformers. Add `HF_TOKEN` as a Space secret. Make the Space **private** and call it with a token, so strangers can't burn your GPU quota. | A test prompt returns JSON from the Space UI. |
 | 1.8 | FastAPI skeleton (`uv init`, add `fastapi[standard] "supabase>=2.32,<3" "pyjwt[crypto]" pydantic-settings httpx gradio_client google-genai groq slowapi`). Files: `config.py`, `db.py`, `auth.py` (JWKS token check + role from `profiles`, rejects `suspended` and `pending`), `transitions.py`, `schemas.py`, `routers/health.py`, `routers/me.py`. | `GET /health` and `GET /me` work locally. |
-| 1.9 | `ai/medgemma.py`: call the Space with `gradio_client`, 25 s timeout. `ai/prompts.py`: system prompt (section 6). `POST /dev/structure` (dev-only, removed later) runs a hardcoded sentence → validated `SymptomSummary`. | Valid JSON for the demo sentence 3 times in a row. |
+| 1.9 | `ai/medgemma.py`: call the Space with `gradio_client`, 25 s timeout. `ai/prompts.py`: system prompt (section 5). `POST /dev/structure` (dev-only, removed later) runs a hardcoded sentence → validated `SymptomSummary`. | Valid JSON for the demo sentence 3 times in a row. |
 | 1.10 | Deploy FastAPI to Render (`pip install -r requirements.txt`, `uvicorn app.main:app --host 0.0.0.0 --port $PORT`). Env vars in Render. Free cron monitor pings `/health` every 10 min. | Vercel app calls the Render `/me`. |
 | 1.11 | **Go/no-go at T+8:** if the Space isn't reliable (cold starts > 60 s, quota errors), switch primary to the **Ollama laptop** behind `cloudflared tunnel`, protected by a shared secret header. | One host chosen and written in `docs/decisions.md`. |
 
@@ -369,7 +351,7 @@ __pycache__/
 | 1.12 | Supabase project. Enable anonymous sign-ins and asymmetric JWT keys. Run `001_init.sql`. | All tables exist with RLS on. |
 | 1.13 | RLS smoke test in the SQL editor using `set local role authenticated; set local request.jwt.claims = '{"sub":"<id>"}'` for a patient, a doctor and an admin. | Doctor can't read `summaries`. Admin can't read `inputs`. Patient can't see another patient's rows. |
 | 1.14 | `002_pictograms.sql`: seed ~40 pictograms (body ×12, pain 0–10 ×11, symptoms ×10, duration ×5, needs ×2) with English and Urdu labels and ARASAAC image URLs. | `select count(*) from pictograms` ≈ 40. |
-| 1.15 | `transitions.py` table (section 7) plus unit tests with `pytest` for every allowed and forbidden change. | Tests pass in CI (GitHub Actions, `pytest` + `pnpm lint` + `pnpm build`). |
+| 1.15 | `transitions.py` table (section 6) plus unit tests with `pytest` for every allowed and forbidden change. | Tests pass in CI (GitHub Actions, `pytest` + `pnpm lint` + `pnpm build`). |
 
 **Checkpoint 1 (T+8):** live URL, three guest roles working, one sentence → MedGemma → valid JSON on the deployed backend, RLS tests pass.
 
@@ -466,7 +448,7 @@ __pycache__/
 
 ---
 
-## 6. MedGemma system prompt (starting point)
+## 5. MedGemma system prompt (starting point)
 
 ```
 You convert a patient's own description of their symptoms into JSON.
@@ -487,7 +469,7 @@ Use `temperature=0.2` for structuring (more stable than the model card's default
 
 ---
 
-## 7. Status flow
+## 6. Status flow
 
 | From | To | Who | Endpoint |
 |---|---|---|---|
@@ -505,7 +487,7 @@ Every change uses a conditional update (`where id = ? and status = ?`) so two ra
 
 ---
 
-## 8. Demo script (rehearse until boring)
+## 7. Demo script (rehearse until boring)
 
 1. **Problem (30 s).** "Amna has had a stroke. She speaks Urdu and finds long sentences hard."
 2. **Patient, on a phone (60 s).** Try as patient → Urdu. Tap **Speak**: "میرے سینے میں کل سے درد ہے، گہری سانس لینے سے بڑھ جاتا ہے". Edit one word in the transcript. Tap chest on the body map, pain 7.
@@ -519,7 +501,7 @@ Backup: typed Urdu text instead of speech if the hall is noisy.
 
 ---
 
-## 9. If you fall behind: cut in this order
+## 8. If you fall behind: cut in this order
 
 1. Admin pictogram editing (F17) → seed data only.
 2. `/history` (F10) → hide the link.
@@ -531,9 +513,9 @@ Backup: typed Urdu text instead of speech if the hall is noisy.
 
 ---
 
-## 10. Hackathon rules checklist
+## 9. Hackathon rules checklist
 
-- [ ] Repo public from creation, on GitHub, first commit after T (3.2, 4.1)
+- [ ] Repo public on GitHub (4.1)
 - [ ] Repo link sent by T+6h (4.2)
 - [ ] No secrets anywhere in history (4.4)
 - [ ] README: description, live link, QR, guest login, setup, AI/boilerplate/library disclosure (4.5, 3.3, 3.5)

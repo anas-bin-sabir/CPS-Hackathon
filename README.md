@@ -148,6 +148,8 @@ TACIT is an **augmentative and alternative communication (AAC)** tool. It helps 
 | 🗺️  | **Voice settings:** choose the voice and speaking speed for read-aloud.                                                                                     |
 | 🗺️  | **Body map options:** front and back views and a choice of body figures.                                                                                    |
 
+
+
 > [!IMPORTANT]
 > TACIT is a communication aid, not a diagnostic tool. It never suggests a diagnosis or treatment, and planned mood checks will report the patient's answers, not a score.
 

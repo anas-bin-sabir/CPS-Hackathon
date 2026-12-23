@@ -260,4 +260,3 @@ See `tech_stack.md` for the token implementation.
 ## 13. Open decisions
 
 - **Doctor reply (F14):** decided and built. The AI still never talks to the patient on its own: next steps are fixed phrases with no AI; follow-up questions are the doctor's words (MedGemma only drafts them for the doctor), translated by Gemini and sent only after the doctor has compared the back-translation. The patient sees "Translated automatically" on them. MedGemma never suggests a diagnosis, condition, test or treatment; questions that name a condition the patient didn't mention, or give advice, are dropped in code.
-- **Hackathon domain:** announced at T. This framing fits if the domain touches health, accessibility, or inclusion.

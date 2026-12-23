@@ -8,7 +8,7 @@ const COLUMNS = [
       { href: "#how", label: "How it works" },
       { href: "#tools", label: "What's included" },
       { href: "#faq", label: "FAQ" },
-      { href: "/login", label: "Try as a guest" },
+      { href: "/try", label: "Try as a guest" },
     ],
   },
   {

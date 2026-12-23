@@ -1,5 +1,6 @@
 "use client";
 
+import { seedGuestHistory } from "@/hooks/use-demo-session";
 import { Check, CircleAlert, HeartHandshake, Loader2, Stethoscope, UserPlus, UserRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -82,6 +83,7 @@ function SignUpForm() {
     rememberDoctorIntent(false);
     markSignInIntent();
     const { error } = await getSupabase().auth.signInAnonymously();
+    if (!error) await seedGuestHistory();
     setBusy(null);
     if (error) setError(authErrorMessage(error));
   }

@@ -81,7 +81,7 @@ function StepCard({ index, step, last }: { index: number; step: Step; last: bool
       <p className="mt-3 text-white/90 [html[data-contrast=high]_&]:text-white">{step.text}</p>
       {last && (
         <Link
-          href="/login"
+          href="/try"
           className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 font-semibold text-primary-strong shadow-sm transition hover:bg-tint focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           Try it as a guest <ArrowRight size={18} aria-hidden />

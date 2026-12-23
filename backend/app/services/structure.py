@@ -28,7 +28,7 @@ from app.models.summary import (
     strip_instructions,
 )
 from app.services.demo import DEMO_STRUCTURED, DEMO_TRANSLATION, is_demo_text
-from app.services.translate import get_gemini_client, translate_texts
+from app.services.translate import gemini_generate, translate_texts
 
 log = logging.getLogger(__name__)
 
@@ -200,6 +200,16 @@ def _merge(model: dict[str, Any] | None, picto: dict[str, Any], text_source: str
         if f["value"].lower() not in seen:
             raw["associated_symptoms"].append(f)
             seen.add(f["value"].lower())
+
+    # Pictograms only (or the model found no main problem): name one from the taps, so the doctor's
+    # queue shows "Stomach pain" instead of "No chief complaint recorded". Built from the taps
+    # alone, with the tap as evidence; nothing is inferred.
+    if not raw.get("chief_complaint"):
+        loc, sev = picto.get("location"), picto.get("severity")
+        if loc and sev and "," not in loc["value"]:
+            raw["chief_complaint"] = {"value": f"{loc['value']} pain", "evidence": loc["evidence"], "source": "pictogram"}
+        elif raw["associated_symptoms"] and raw["associated_symptoms"][0].get("source") == "pictogram":
+            raw["chief_complaint"] = raw["associated_symptoms"].pop(0)
     return raw
 
 
@@ -283,17 +293,15 @@ async def _call_ollama(prompt: str, schema: dict[str, Any] | None = None) -> Any
 
 
 async def _call_gemini(prompt: str, schema: dict[str, Any] | None = None) -> Any:
-    s = get_settings()
-    resp = await get_gemini_client(s.gemini_api_key).aio.models.generate_content(
-        model=s.gemini_model,
-        contents=prompt,
-        config=types.GenerateContentConfig(
+    text, _ = await gemini_generate(
+        prompt,
+        types.GenerateContentConfig(
             temperature=0,
             response_mime_type="application/json",
             response_json_schema=schema or SUMMARY_JSON_SCHEMA,
         ),
     )
-    return resp.text
+    return text
 
 
 async def _try(name: str, call: Any, prompt: str, timeout: float) -> dict[str, Any] | None:

@@ -200,6 +200,8 @@ export const api = {
   // Demo (no sign-in needed): one-time token for the shared demo doctor.
   demoDoctorSession: () =>
     publicRequest<{ token_hash: string; type: EmailOtpType }>("/demo/doctor-session", { method: "POST" }),
+  // A new guest patient's sample history (one answered summary, one waiting). Guests only, once.
+  demoPatientHistory: () => request<{ added: number }>("/demo/patient-history", { method: "POST" }),
 
   // AI
   transcribe(audio: Blob, language?: string) {

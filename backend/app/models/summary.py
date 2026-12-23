@@ -191,7 +191,11 @@ _OVERVIEW_ALLOWED = frozenset(
     "onset start started starting began duration lasting lasted severity severe location where when "
     "how long worse better made makes making with without since about around associated along "
     "symptom symptoms complaint complains main primary concern concerns other further details detail "
-    "information provided given rated level scale pain specified exact exactly clear clearly out".split()
+    "information provided given rated level scale pain specified exact exactly clear clearly out "
+    # Everyday words a plain description uses. None of them adds a symptom, a cause or advice.
+    "having being unable able there these those still time times precise specific regarding each "
+    "gets getting comes goes factors factor aggravate aggravating aggravates relieve relieving relieves "
+    "whether including includes related any remains remain otherwise both either".split()
 )
 _ADVICE_RE = re.compile(r"\b(should|recommend|advise|suggest|consider|treat|treatment|medication|prescribe)\b", re.I)
 
@@ -260,7 +264,8 @@ def build_overview(s: StructuredSummary) -> str | None:
     symptoms = [f.value for f in s.associated_symptoms]
     if s.chief_complaint:
         first = f"The patient reports {_lower_first(s.chief_complaint.value)}"
-        if s.location:
+        # "chest pain (chest)" says the place twice: add the location only when it adds something.
+        if s.location and not _stems(s.location.value) <= _stems(s.chief_complaint.value):
             first += f" ({_lower_first(s.location.value)})"
         sentences.append(first + ".")
     elif symptoms:

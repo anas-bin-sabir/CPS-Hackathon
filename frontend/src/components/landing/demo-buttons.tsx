@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Loader2, Stethoscope } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useDemoSession, type DemoRole } from "@/hooks/use-demo-session";
@@ -37,22 +38,14 @@ export function DemoButtons({ className }: { className?: string }) {
   );
 }
 
-/** Compact "Try as guest" button for the site header. */
+/** Compact "Try as guest" link for the site header: opens the patient / doctor choice. */
 export function GuestHeaderButton() {
-  const router = useRouter();
-  const { busy, start } = useDemoSession();
   return (
-    <button
-      type="button"
-      disabled={busy !== null}
-      onClick={async () => {
-        if (await start("patient")) router.push("/login");
-        else toast.error("We couldn't start the demo. Please try again or use the sign-in page.");
-      }}
-      className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary-strong px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary active:scale-[0.98] disabled:opacity-60 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    <Link
+      href="/try"
+      className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary-strong px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary active:scale-[0.98] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : null}
-      Try as guest {busy ? null : <ArrowRight size={16} aria-hidden />}
-    </button>
+      Try as guest <ArrowRight size={16} aria-hidden />
+    </Link>
   );
 }

@@ -193,7 +193,6 @@ function SignInForm() {
           Try as doctor
         </button>
       </div>
-      <p className="mt-1.5 text-center text-sm text-muted">Shared demo accounts, no email needed.</p>
       <p className="mt-1.5 text-center text-sm text-muted">One tap, no email needed. Demo accounts only.</p>
 
     </div>

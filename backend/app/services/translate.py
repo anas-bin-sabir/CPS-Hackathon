@@ -29,7 +29,51 @@ _ARRAY_SCHEMA = {"type": "array", "items": {"type": "string"}}
 
 @lru_cache
 def get_gemini_client(api_key: str) -> genai.Client:
-    return genai.Client(api_key=api_key)
+    # No SDK retries: on a 429 it would wait out the quota's retry delay (often 20 s or more) and
+    # use up our timeout. gemini_generate() moves to another model instead.
+    return genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(retry_options=types.HttpRetryOptions(attempts=1)),
+    )
+
+
+# Models that just answered "quota exhausted" (429), with when to try them again. The free tier's
+# limit is per model, so the next model in the list usually still has room.
+QUOTA_COOLDOWN_SECONDS = 60.0
+_cooling: dict[str, float] = {}
+
+
+def _gemini_models() -> list[str]:
+    s = get_settings()
+    names = [s.gemini_model, *(m.strip() for m in s.gemini_fallback_models.split(","))]
+    return [m for m in dict.fromkeys(names) if m]
+
+
+def _is_quota_error(e: Exception) -> bool:
+    return getattr(e, "code", None) == 429 or "RESOURCE_EXHAUSTED" in str(e)[:300]
+
+
+async def gemini_generate(contents: str, config: types.GenerateContentConfig) -> tuple[str, str]:
+    """Call Gemini, moving to the next model in GEMINI_FALLBACK_MODELS when one fails. Returns
+    (text, model). Raises the last error when every model fails."""
+    s = get_settings()
+    client = get_gemini_client(s.gemini_api_key)
+    now = time.monotonic()
+    models = _gemini_models()
+    ready = [m for m in models if _cooling.get(m, 0) <= now] or models  # all cooling: try anyway
+    last: Exception | None = None
+    for model in ready:
+        try:
+            resp = await client.aio.models.generate_content(model=model, contents=contents, config=config)
+            _cooling.pop(model, None)
+            return resp.text or "", model
+        except Exception as e:  # noqa: BLE001 - try the next model
+            last = e
+            if _is_quota_error(e):
+                _cooling[model] = time.monotonic() + QUOTA_COOLDOWN_SECONDS
+            log.warning("gemini model=%s status=error type=%s quota=%s", model, type(e).__name__, _is_quota_error(e))
+    assert last is not None
+    raise last
 
 
 def _base(lang: str) -> str:
@@ -57,16 +101,14 @@ async def translate_texts(
 
     start = time.monotonic()
     try:
-        client = get_gemini_client(s.gemini_api_key)
         payload = json.dumps(
             {"source_language": source_language, "target_language": target_language, "texts": texts},
             ensure_ascii=False,
         )
-        resp = await asyncio.wait_for(
-            client.aio.models.generate_content(
-                model=s.gemini_model,
-                contents=payload,
-                config=types.GenerateContentConfig(
+        text, _ = await asyncio.wait_for(
+            gemini_generate(
+                payload,
+                types.GenerateContentConfig(
                     system_instruction=TRANSLATE_SYSTEM_INSTRUCTION,
                     temperature=0,
                     response_mime_type="application/json",
@@ -75,7 +117,7 @@ async def translate_texts(
             ),
             s.ai_timeout_seconds,
         )
-        out = json.loads(resp.text or "")
+        out = json.loads(text or "")
         if (
             not isinstance(out, list)
             or len(out) != len(texts)

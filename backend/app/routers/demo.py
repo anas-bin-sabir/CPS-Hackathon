@@ -13,12 +13,13 @@ import logging
 import time
 from collections import defaultdict, deque
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
-from app.auth import invalidate_profile
+from app.auth import CurrentUser, invalidate_profile, require_patient
 from app.config import get_settings
 from app.db import get_db
 from app.rate_limit import _client_ip
+from app.services.demo_cases import ensure_demo_caseload, seed_guest_history
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -93,9 +94,30 @@ async def demo_doctor_session(request: Request) -> dict[str, str]:
     if not s.demo_mode:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found")
     _limit(request)
-    await ensure_demo_doctor()
+    doctor_id = await ensure_demo_doctor()
+    # A full, fresh-looking queue, so the first screen a judge sees is a working clinic.
+    try:
+        await asyncio.wait_for(ensure_demo_caseload(doctor_id), 25)
+    except asyncio.TimeoutError:
+        log.warning("demo caseload timed out")
 
     db = await get_db()
     link = await db.auth.admin.generate_link({"type": "magiclink", "email": s.demo_doctor_email})
     props = link.properties
     return {"token_hash": props.hashed_token, "type": props.verification_type or "magiclink"}
+
+
+@router.post("/patient-history")
+async def demo_patient_history(request: Request, user: CurrentUser = Depends(require_patient)) -> dict[str, int]:
+    """A new guest patient starts with a short sample history (one summary their doctor answered,
+    one waiting), so History and doctor replies have something to show. Guests only, once."""
+    if not get_settings().demo_mode or not user.profile.get("is_guest"):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found")
+    _limit(request)
+    doctor_id = await _find_demo_doctor()
+    try:
+        added = await seed_guest_history(user.id, doctor_id)
+    except Exception as e:  # noqa: BLE001 - the demo works without it
+        log.warning("guest history failed type=%s", type(e).__name__)
+        added = 0
+    return {"added": added}

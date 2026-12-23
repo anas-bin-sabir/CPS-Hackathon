@@ -30,7 +30,8 @@ export function restartSummaryPolling(id: string) {
 export function setSummaryCache(qc: QueryClient, summary: Summary) {
   qc.setQueryData(summaryKey(summary.id), summary);
   qc.setQueriesData<Summary[]>({ queryKey: ["summaries", "mine"] }, (list) => {
-    if (!list) return list;
+    // Other queries live under this prefix too (the doctor replies), so only touch the lists.
+    if (!Array.isArray(list)) return list;
     const i = list.findIndex((s) => s.id === summary.id);
     if (i === -1) return [summary, ...list];
     const next = list.slice();

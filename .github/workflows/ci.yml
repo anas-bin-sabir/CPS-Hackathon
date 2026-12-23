@@ -25,7 +25,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm, cache-dependency-path: frontend/pnpm-lock.yaml }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec tsc --noEmit
+      # Next generates the route types (LayoutProps, PageProps) that tsc needs.
+      - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm build
         env:

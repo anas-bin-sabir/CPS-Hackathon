@@ -8,6 +8,13 @@ import { getSupabase } from "@/lib/supabase";
 
 const NETWORK_ERROR = "Can't reach the server. Check your connection and try again.";
 
+/** Sample history for a new guest patient. Best effort: the demo works without it. */
+export async function seedGuestHistory(): Promise<void> {
+  try {
+    await api.demoPatientHistory();
+  } catch {}
+}
+
 export type DemoRole = "patient" | "doctor";
 
 /**
@@ -30,6 +37,7 @@ export function useDemoSession() {
           setError(authErrorMessage(error));
           return false;
         }
+        await seedGuestHistory();
       } else {
         // One-time token for the shared demo doctor. No email is sent.
         const { token_hash, type } = await api.demoDoctorSession();
