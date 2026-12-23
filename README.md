@@ -22,6 +22,8 @@ TACIT turns that into a clear symptom summary they confirm before their doctor s
 - [Screenshots](#screenshots)
 - [The problem](#the-problem)
 - [The solution](#the-solution)
+- [Who it helps](#who-it-helps)
+- [Features](#features)
 - [Try it](#try-it)
 - [Setup instructions](#setup-instructions)
 - [Disclosure: AI tools, boilerplate and libraries](#disclosure-ai-tools-boilerplate-and-libraries)
@@ -71,11 +73,83 @@ One example is **dysarthria**, a motor speech disorder caused by damage to the b
 
 By bridging communication gaps between patients and doctors, TACIT aims to make healthcare interactions more inclusive, understandable, and patient-centered.
 
-| | What they can do |
-|---|---|
+|                 | What they can do                                                                                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 🧑‍🦽 **Patients** | Speak, type or tap pictograms in 12 languages, including Urdu, Punjabi and Arabic. Check every item of the AI summary, fix or remove anything wrong, then share it. |
-| 🩺 **Doctors** | See a queue of shared summaries from their assigned patients, with urgent and high-pain cases first, and read the patient's own words next to the summary. |
-| 🛡️ **Admins** | Approve doctor accounts, assign patients to doctors, manage the pictogram library and see usage statistics. They can't read summary content. |
+| 🩺 **Doctors**  | See a queue of shared summaries from their assigned patients, with urgent and high-pain cases first, and read the patient's own words next to the summary. Then choose a next step, send follow-up questions (drafted by MedGemma, translated with a back-translation to check), and keep a private note. |
+| 🛡️ **Admins**   | Approve doctor accounts, assign patients to doctors, manage the pictogram library and see usage statistics. They can't read summary content.                        |
+
+TACIT is an **augmentative and alternative communication (AAC)** tool. It helps patients with speech, language or communication barriers share their symptoms and medical needs clearly with doctors and care teams.
+
+---
+
+## Who it helps
+
+| Group                                                                                           | How TACIT helps today                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Aphasia and motor speech disorders** (dysarthria or apraxia after stroke or brain injury)     | Speech is optional. Patients can type, tap pictograms, or mix both. Whisper marks words it is unsure of so the patient can fix them, and TACIT learns each patient's corrections for next time. The "Needs more time" and "Prefers yes/no questions" notes tell the doctor how to communicate back. |
+| **Patients on ventilators or with tracheostomies** who can't speak aloud                        | The typing and pictogram paths complete the whole flow without the microphone. Large tap targets (48 px or more) and a body map make one-finger input possible.                                                                                                                                     |
+| **Deaf, hard-of-hearing and cognitively challenged patients** who benefit from visual structure | ARASAAC pictograms, a body map, a 0–10 pain scale with faces, large text, high contrast and dark mode. Every result is shown as short cards, not paragraphs.                                                                                                                                        |
+| **Limited English proficiency**                                                                 | Patient screens in **12 languages**: English, Spanish, Urdu, Arabic, French, Hindi, Bengali, Chinese, Punjabi, Portuguese, Polish and Somali, with right-to-left layout for Urdu and Arabic. Patients write or speak in their own language; the doctor reads English next to the original words.    |
+
+---
+
+## Features
+
+✅ available now · 🟡 partly built · 🗺️ planned
+
+### Guided symptom interviews
+
+|     | Feature                                                                                                                                                                                                                                   |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ✅  | **Pain:** where (tappable body map), how bad (0–10 pain faces) and since when (today, 1 day, 2–3 days, 1 week, longer).                                                                                                                   |
+| ✅  | **Structured summary:** main problem, location, onset, duration, severity, other symptoms, and what makes it worse or better, each with the patient's own words as evidence. Missing details are listed as questions.                     |
+| ✅  | **Warning signs:** fixed rules flag chest pain with breathlessness, stroke signs, heavy bleeding, self-harm and other red flags, and suggest marking the summary urgent. They never diagnose.                                             |
+| 🟡  | **Symptom pictograms:** fever, nausea, vomiting, dizziness, cough, headache, short of breath, tiredness, rash and diarrhoea. Admins can add more in a few clicks.                                                                         |
+| 🗺️  | **Step-by-step interviews by topic:** breathing, swallowing, sleep, medication (taken, missed, side effects), wounds and dressings, and bowel and bladder needs. Each is a short series of picture questions that feeds the same summary. |
+
+### Mood and mental health checks
+
+|     | Feature                                                                                                                                                                                                               |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🟡  | **Self-harm safety check:** if a patient mentions wanting to hurt themselves, TACIT shows emergency guidance and offers to mark the summary urgent.                                                                   |
+| 🗺️  | **Visual mood scale:** faces from very sad to very happy, plus feelings such as worried, scared, angry and lonely as pictograms.                                                                                      |
+| 🗺️  | **Simplified screener:** a few short picture-based questions on mood and worry, adapted for people who struggle with standard forms. Answers go to the doctor as the patient's responses, with no score or diagnosis. |
+
+### Support boards and whiteboard
+
+|     | Feature                                                                                                                 |
+| --- | ----------------------------------------------------------------------------------------------------------------------- |
+| 🗺️  | **Yes / No / Don't know board:** large buttons so the doctor can ask questions and the patient can answer with one tap. |
+| 🗺️  | **Needs board:** water, toilet, pain relief, too hot or cold, change position, call the nurse, family.                  |
+| 🗺️  | **Topic boards:** ready-made sets for common situations (after surgery, in the ICU, at the pharmacy).                   |
+| 🗺️  | **Whiteboard:** draw, type in large letters, or point to a spot on the body, then add it to the summary.                |
+| 🗺️  | **Custom icons:** patients or carers add their own pictures and words (a family member's name, a usual medicine).       |
+
+### Verification and summaries
+
+|     | Feature                                                                                                                                                |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ✅  | **Confirm before sharing:** the patient marks each card correct or wrong, edits anything, and nothing reaches a doctor until they confirm.             |
+| ✅  | **Audio playback:** every summary and question can be read aloud in the patient's language, automatically if they choose.                              |
+| ✅  | **Evidence on every line:** each item shows where it came from (spoken, typed or a pictogram) and the patient's exact words.                           |
+| ✅  | **Unsure words highlighted:** parts of the transcript the speech model was unsure of are marked for the patient to check.                              |
+| ✅  | **Doctor review:** a queue with urgent and high-pain summaries first, live updates, and "Mark as reviewed" so the patient sees their summary was read. |
+| 🗺️  | **Two-way replies:** the doctor answers with pictograms and simple sentences, read aloud to the patient in their language.                             |
+| 🗺️  | **Hand-off sheet:** a printable or QR summary for a nurse or another clinic.                                                                           |
+
+### Customization
+
+|     | Feature                                                                                                                                                     |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ✅  | **Language, input mode, text size, high contrast, dark mode and auto read-aloud**, saved per patient.                                                       |
+| ✅  | **Communication needs** the doctor sees: prefers yes/no questions, uses pictograms, needs more time, please write things down, plus a short free-text note. |
+| 🗺️  | **Icon count and layout:** show 4, 6 or 9 pictograms per screen, and hide groups a patient doesn't need.                                                    |
+| 🗺️  | **Voice settings:** choose the voice and speaking speed for read-aloud.                                                                                     |
+| 🗺️  | **Body map options:** front and back views and a choice of body figures.                                                                                    |
+
+> [!IMPORTANT]
+> TACIT is a communication aid, not a diagnostic tool. It never suggests a diagnosis or treatment, and planned mood checks will report the patient's answers, not a score.
 
 ---
 
